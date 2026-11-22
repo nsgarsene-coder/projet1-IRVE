@@ -135,3 +135,32 @@ def tester_h2(
         "rapport": float(moyenne_apres / moyenne_avant) if moyenne_avant else None,
         "confirmee": bool(moyenne_apres > moyenne_avant),
     }
+
+
+# Q4 : parts des opérateurs
+
+
+def parts_operateurs(irve: pd.DataFrame, top_n: int = 10) -> pd.DataFrame:
+    """Calcule la part de marché (nombre et % de PDC) par opérateur (EF-04)."""
+    if irve.empty or "nom_operateur" not in irve.columns:
+        return pd.DataFrame(columns=["nom_operateur", "nb_pdc", "part_pct"])
+
+    df = irve.copy()
+    df["nom_operateur"] = (
+        df["nom_operateur"].fillna("Non renseigné").astype(str).str.strip()
+    )
+
+    if "id_pdc_itinerance" in df.columns:
+        counts = (
+            df.groupby("nom_operateur")["id_pdc_itinerance"]
+            .nunique()
+            .reset_index(name="nb_pdc")
+        )
+    else:
+        counts = df.groupby("nom_operateur").size().reset_index(name="nb_pdc")
+
+    counts = counts.sort_values("nb_pdc", ascending=False).reset_index(drop=True)
+    total = counts["nb_pdc"].sum()
+    counts["part_pct"] = (counts["nb_pdc"] / total * 100).round(1) if total > 0 else 0.0
+
+    return counts.head(top_n)
