@@ -56,22 +56,18 @@ def compute_power_distribution(df: pd.DataFrame) -> pd.DataFrame:
     return dist
 
 
-"""Calcul des indicateurs : bornes par habitant, puissance, mises en service."""
-
-
 # Q1 : zones blanches
 
 
 def pdc_par_habitant(irve: pd.DataFrame, population: pd.DataFrame) -> pd.DataFrame:
     """Points de charge pour 10 000 habitants, pour chaque commune de population."""
+    # nunique et pas size car un même point de charge peut être déclaré deux fois
     nb = irve.groupby("code_insee_commune")["id_pdc_itinerance"].nunique()
     nb = nb.reset_index(name="nb_pdc")
     resultat = population.merge(nb, on="code_insee_commune", how="left")
     resultat["nb_pdc"] = resultat["nb_pdc"].fillna(0).astype(int)
     resultat["pdc_10000"] = resultat["nb_pdc"] / resultat["population"] * 10000
     return resultat
-
-    # nunique et pas size car un même point de charge peut être déclaré deux fois
 
 
 # Q3 : mises en service par an
@@ -147,7 +143,7 @@ def parts_operateurs(irve: pd.DataFrame, top_n: int = 10) -> pd.DataFrame:
 
     df = irve.copy()
     df["nom_operateur"] = (
-        df["nom_operateur"].fillna("Non renseigné").astype(str).str.strip()
+        df["nom_operateur"].fillna("NON RENSEIGNÉ").astype(str).str.strip().str.upper()
     )
 
     if "id_pdc_itinerance" in df.columns:
@@ -161,6 +157,12 @@ def parts_operateurs(irve: pd.DataFrame, top_n: int = 10) -> pd.DataFrame:
 
     counts = counts.sort_values("nb_pdc", ascending=False).reset_index(drop=True)
     total = counts["nb_pdc"].sum()
-    counts["part_pct"] = (counts["nb_pdc"] / total * 100).round(1) if total > 0 else 0.0
 
-    return counts.head(top_n)
+    if len(counts) > top_n:
+        top_df = counts.iloc[:top_n].copy()
+        autres_pdc = int(counts.iloc[top_n:]["nb_pdc"].sum())
+        autres_row = pd.DataFrame([{"nom_operateur": "AUTRES", "nb_pdc": autres_pdc}])
+        counts = pd.concat([top_df, autres_row], ignore_index=True)
+
+    counts["part_pct"] = (counts["nb_pdc"] / total * 100).round(1) if total > 0 else 0.0
+    return counts

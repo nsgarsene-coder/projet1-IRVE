@@ -17,9 +17,6 @@ def donnees_exemple():
     return irve, population
 
 
-print(donnees_exemple())
-
-
 def test_pdc_par_habitant_compte_un_doublon_une_seule_fois():
     irve, population = donnees_exemple()
     resultat = indicators.pdc_par_habitant(irve, population)
@@ -92,12 +89,14 @@ def test_tester_h2_refuse_une_annee_incomplete():
 def test_parts_operateurs():
     df_test = pd.DataFrame(
         {
-            "nom_operateur": ["OpA", "OpA", "OpB", None],
-            "id_pdc_itinerance": ["PDC1", "PDC2", "PDC3", "PDC4"],
+            "nom_operateur": ["Izivia", "IZIVIA ", " izivia", "OpB", None],
+            "id_pdc_itinerance": ["PDC1", "PDC2", "PDC3", "PDC4", "PDC5"],
         }
     )
-    res = indicators.parts_operateurs(df_test, top_n=5)
+    res = indicators.parts_operateurs(df_test, top_n=2)
     assert list(res.columns) == ["nom_operateur", "nb_pdc", "part_pct"]
-    assert res.iloc[0]["nom_operateur"] == "OpA"
-    assert res.iloc[0]["nb_pdc"] == 2
-    assert res.iloc[0]["part_pct"] == 50.0
+    assert res.iloc[0]["nom_operateur"] == "IZIVIA"
+    assert res.iloc[0]["nb_pdc"] == 3
+    assert res.iloc[0]["part_pct"] == 60.0
+    assert res.iloc[-1]["nom_operateur"] == "AUTRES"
+    assert res["part_pct"].sum() == 100.0
