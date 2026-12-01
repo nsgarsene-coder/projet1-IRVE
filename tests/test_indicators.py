@@ -87,3 +87,17 @@ def test_tester_h2_refuse_une_annee_incomplete():
         indicators.tester_h2(
             pd.Series(dtype=int), apres=(2022, 2026), annee_en_cours=2026
         )
+
+
+def test_parts_operateurs():
+    df_test = pd.DataFrame(
+        {
+            "nom_operateur": ["OpA", "OpA", "OpB", None],
+            "id_pdc_itinerance": ["PDC1", "PDC2", "PDC3", "PDC4"],
+        }
+    )
+    res = indicators.parts_operateurs(df_test, top_n=5)
+    assert list(res.columns) == ["nom_operateur", "nb_pdc", "part_pct"]
+    assert res.iloc[0]["nom_operateur"] == "OpA"
+    assert res.iloc[0]["nb_pdc"] == 2
+    assert res.iloc[0]["part_pct"] == 50.0
