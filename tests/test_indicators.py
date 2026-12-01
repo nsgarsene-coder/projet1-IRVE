@@ -17,9 +17,6 @@ def donnees_exemple():
     return irve, population
 
 
-print(donnees_exemple())
-
-
 def test_pdc_par_habitant_compte_un_doublon_une_seule_fois():
     irve, population = donnees_exemple()
     resultat = indicators.pdc_par_habitant(irve, population)
