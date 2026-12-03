@@ -60,6 +60,7 @@ def nettoyer(df):
     df = supprimer_doublons(df)
     df = remplacer_manquants_deguises(df)
     df = normaliser_booleens(df)
+    df = corriger_puissances(df)
     return corriger_dates(df)
 
 
@@ -93,6 +94,13 @@ def controle_jointure(df):
             df.loc[sans_pop, "code_insee_commune"].nunique()
         ),
     }
+
+
+def corriger_puissances(df, colonne="puissance_nominale"):
+    df = df.copy()
+    puissance = pd.to_numeric(df[colonne], errors="coerce")
+    df[colonne] = puissance.mask(puissance <= 0)
+    return df
 
 
 def main():
