@@ -4,6 +4,7 @@ Usage : python -m src.download
 """
 
 import csv
+import hashlib
 import zipfile
 from datetime import datetime
 from pathlib import Path
@@ -15,17 +16,22 @@ DOSSIER_BRUT = RACINE / "data" / "raw"
 JOURNAL = DOSSIER_BRUT / "sources.csv"
 
 SOURCES = {
-    # Version figée : consolidation data.gouv.fr du 2026-11-12 (décision du 2026-11-12).
-    # Le lien permanent du jeu (…/r/eb76d20a-…) suit la dernière consolidation et
-    # changerait les chiffres à chaque téléchargement.
+    # Version figée : consolidation data.gouv.fr du 2026-12-03 (décision du 2026-12-03).
+    # data.gouv.fr ne garde que la consolidation du jour : la version figée du
+    # 2026-11-12 a disparu (erreur 404). On télécharge donc une copie hébergée dans
+    # une Release du dépôt, qui ne bouge plus. Origine de la copie :
+    # https://static.data.gouv.fr/resources/base-nationale-des-irve-data-gouv-
+    # infrastructures-de-recharge-pour-vehicules-electriques-donnees-statiques/
+    # 20261203-050447/consolidation-etalab-schema-irve-statique-v-2.3.1-20261203.csv
     "irve": {
         "url": (
-            "https://static.data.gouv.fr/resources/"
-            "base-nationale-des-irve-data-gouv-infrastructures-de-recharge-pour-"
-            "vehicules-electriques-donnees-statiques/20261112-053200/"
-            "consolidation-etalab-schema-irve-statique-v-2.3.1-20261112.csv"
+            "https://github.com/nsgarsene-coder/projet1-IRVE/releases/download/"
+            "donnees-irve-20261203/"
+            "consolidation-etalab-schema-irve-statique-v-2.3.1-20261203.csv"
         ),
         "fichier": "irve_consolide.csv",
+        # Empreinte publiée par data.gouv.fr : prouve que la copie est identique.
+        "sha1": "bd7f48524030e08f795942287c5bcf0ea403c063",
     },
     # Populations de référence 2023, en vigueur au 1er janvier 2026.
     "insee": {
@@ -53,6 +59,18 @@ def telecharger(url: str, destination: Path | str, timeout: int = 60) -> Path:
         raise
     partiel.replace(destination)
     return destination
+
+
+def verifier_sha1(chemin: Path | str, attendu: str) -> None:
+    """Lève ValueError si l'empreinte SHA-1 du fichier n'est pas celle attendue."""
+    empreinte = hashlib.sha1()
+    with Path(chemin).open("rb") as f:
+        for bloc in iter(lambda: f.read(1 << 20), b""):
+            empreinte.update(bloc)
+    if empreinte.hexdigest() != attendu.lower():
+        raise ValueError(
+            f"{Path(chemin).name} : SHA-1 {empreinte.hexdigest()} au lieu de {attendu}"
+        )
 
 
 def extraire_zip(archive: Path | str, dossier: Path | str) -> list[str]:
@@ -86,6 +104,14 @@ def noter_source(
 def main() -> None:
     for nom, source in SOURCES.items():
         chemin = telecharger(source["url"], DOSSIER_BRUT / source["fichier"])
+        if "sha1" in source:
+            # Un autre fichier donnerait d'autres chiffres sans que personne le voie :
+            # on le supprime pour que le nettoyage ne puisse pas le lire.
+            try:
+                verifier_sha1(chemin, source["sha1"])
+            except ValueError:
+                chemin.unlink()
+                raise
         noter_source(nom, source["url"], chemin)
         print(f"{nom} : {chemin.relative_to(RACINE)} ({chemin.stat().st_size} octets)")
         if zipfile.is_zipfile(chemin):

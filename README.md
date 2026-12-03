@@ -24,12 +24,16 @@ Version proposée, en attente de validation par le commanditaire. Détail et his
 
 | Source | Producteur | Licence | Date de téléchargement | Périmètre retenu |
 | --- | --- | --- | --- | --- |
-| [Fichier consolidé des bornes de recharge (IRVE)](https://www.data.gouv.fr/fr/datasets/fichier-consolide-des-bornes-de-recharge-pour-vehicules-electriques/) | Aménageurs, consolidé par data.gouv.fr | Licence Ouverte Etalab 2.0 | 2026-11-12 (version figée) | Calvados (14) + comparaison nationale |
+| [Fichier consolidé des bornes de recharge (IRVE)](https://www.data.gouv.fr/fr/datasets/fichier-consolide-des-bornes-de-recharge-pour-vehicules-electriques/) | Aménageurs, consolidé par data.gouv.fr | Licence Ouverte Etalab 2.0 | 2026-12-03 (version figée) | Calvados (14) + comparaison nationale |
 | [Populations de référence 2023, en vigueur au 1er janvier 2026](https://www.data.gouv.fr/datasets/populations-de-reference) | INSEE | Licence Ouverte Etalab 2.0 | 2026-11-03 | Communes du Calvados (population municipale) |
 
-- **Version IRVE figée.** Le fichier consolidé est republié chaque jour. Le projet utilise la
-  consolidation du **12/11/2026** (`consolidation-etalab-schema-irve-statique-v-2.3.1-20261112.csv`,
-  169 279 lignes), pour que tout le monde obtienne les mêmes chiffres. Voir `docs/decisions.md`.
+- **Version IRVE figée.** Le fichier consolidé est republié chaque jour, et data.gouv.fr ne
+  garde que la version du jour. Le projet utilise la consolidation du **03/12/2026**
+  (`consolidation-etalab-schema-irve-statique-v-2.3.1-20261203.csv`, 168 235 lignes), dont une
+  copie est jointe à la Release
+  [`donnees-irve-20261203`](https://github.com/nsgarsene-coder/projet1-IRVE/releases/tag/donnees-irve-20261203)
+  du dépôt. `python -m src.download` la télécharge et vérifie son empreinte SHA-1, pour que tout
+  le monde obtienne les mêmes chiffres. Voir `docs/decisions.md`.
 - **Pas de données dans Git** (`data/` est dans `.gitignore`). `python -m src.download` les
   récupère dans `data/raw/` et note l'URL, la date et la taille de chaque fichier dans
   `data/raw/sources.csv`.
@@ -77,7 +81,7 @@ Avec l'environnement `.venv` activé, depuis la racine du dépôt, dans cet ordr
 
 | Étape | Commande | Résultat attendu |
 | --- | --- | --- |
-| 1. Télécharger les données | `python -m src.download` | `data/raw/irve_consolide.csv` (environ 118 Mo) et les populations INSEE extraites dans `data/raw/` |
+| 1. Télécharger les données | `python -m src.download` | `data/raw/irve_consolide.csv` (environ 116 Mo) et les populations INSEE extraites dans `data/raw/` |
 | 2. Nettoyer et joindre la population | `python -m src.cleaning` | `data/processed/irve_nettoye.parquet`, avec le nombre de lignes avant et après nettoyage et le contrôle de la jointure |
 | 3. Relancer l'analyse | `jupyter notebook notebooks/01_exploration.ipynb`, puis *Kernel > Restart & Run All* | Le notebook tourne de bout en bout sans erreur |
 | 4. Ouvrir le tableau de bord | `streamlit run app/dashboard.py` | Le tableau de bord s'ouvre dans le navigateur (http://localhost:8501) |
@@ -91,8 +95,10 @@ Les étapes 1 et 2 ne sont à faire qu'une fois. Il faut les relancer si `data/`
 **En cas de problème**
 
 - `CERTIFICATE_VERIFY_FAILED` au téléchargement : un antivirus inspecte probablement le trafic
-  HTTPS (c'est le cas d'Avast). Ajoutez `data.gouv.fr`, `static.data.gouv.fr` et `api.insee.fr`
-  aux exceptions de son agent Web, ou désactivez temporairement l'analyse HTTPS.
+  HTTPS (c'est le cas d'Avast). Ajoutez `github.com`, `objects.githubusercontent.com` et
+  `api.insee.fr` aux exceptions de son agent Web, ou désactivez temporairement l'analyse HTTPS.
+- `ValueError: … SHA-1 …` au téléchargement : le fichier reçu n'est pas la version figée
+  (téléchargement corrompu). Le fichier est supprimé ; relancez `python -m src.download`.
 - `ModuleNotFoundError: No module named 'src'` : la commande a été lancée hors de la racine du
   dépôt, ou sans `python -m`.
 - `FileNotFoundError` sur `irve_consolide.csv` ou `irve_nettoye.parquet` : l'étape précédente
