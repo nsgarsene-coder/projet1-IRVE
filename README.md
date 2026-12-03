@@ -88,7 +88,7 @@ Avec l'environnement `.venv` activé, depuis la racine du dépôt, dans cet ordr
 
 Les étapes 1 et 2 ne sont à faire qu'une fois. Il faut les relancer si `data/` a été supprimé.
 
-> ⚠️ **État au 12/11/2026** : le tableau de bord lit `data/processed/irve_calvados.parquet`,
+> ⚠️ **État au 03/12/2026** : le tableau de bord lit `data/processed/irve_calvados.parquet`,
 > que le nettoyage ne produit pas encore. En attendant, il affiche des **données de
 > démonstration générées au hasard**, pas les vraies bornes. Ses chiffres ne doivent pas être cités.
 
@@ -121,11 +121,40 @@ Ajouts par rapport à l'annexe B : `tests/`, `requirements-dev.txt`, `pyproject.
 
 ## Résultats principaux
 
-*(Trois à cinq constats, une phrase chacun, en fin de projet.)*
+Sur le fichier figé du 03/12/2026, Calvados comparé à la France. Détail et graphiques dans
+`notebooks/01_exploration.ipynb`.
+
+- **Q1, zones blanches** : *(à compléter, section 5.1)*
+- **Q2, puissance** : *(à compléter, section 5.2)*
+- **Q3, rythme de mise en service** : le Calvados a mis en service en moyenne **134 points de
+  charge par an en 2022-2025, contre 7,75 en 2018-2021**, soit 17 fois plus ; la France est
+  passée de 3 383 à 14 190 par an (4,2 fois plus). Dans les deux cas, le pic est en 2023 et le
+  rythme baisse depuis. **H2 est confirmée.**
+- **Q4, opérateurs** : *(à compléter, section 5.4)*
+- **Q5, accès pour tous** : *(à compléter, section 5.5)*
+- **H1, communes rurales** : *(à compléter, section 6)*
 
 ## Limites
 
-*(Principales limites des données et de l'analyse. Voir [`docs/anomalies.md`](docs/anomalies.md).)*
+Le détail de chaque anomalie est dans [`docs/anomalies.md`](docs/anomalies.md).
+
+- **Données déclaratives** : le fichier réunit ce que les aménageurs ont déclaré. Une borne
+  non déclarée n'existe pas pour l'analyse, et rien ne garantit qu'une borne déclarée
+  fonctionne.
+- **Une photo à une date** : la consolidation du 03/12/2026, figée. Les bornes déclarées après
+  cette date n'y sont pas.
+- **Dates de mise en service (ANO-01)** : lisibles pour 94,3 % des points du Calvados, mais
+  seulement 55,1 % en France. Les volumes nationaux par année sont donc sous-estimés.
+- **Dates 2026 du SDEC Énergie (ANO-08)** : 1 111 des 1 117 points du SDEC sont datés de 2026,
+  sans doute une redéclaration de son réseau. L'ancienneté réelle de ce réseau est inconnue, et
+  les années 2016 à 2025 du Calvados sont sous-estimées d'autant.
+- **Code commune (ANO-05, ANO-06)** : 44,8 % des points français n'ont pas de code INSEE et
+  sont absents des calculs par commune. Dans le Calvados, 41 points ont un code postal à la
+  place du code INSEE et n'ont pas de population.
+- **Doublons (ANO-02)** : un même point peut être déclaré plusieurs fois ; on garde une seule
+  ligne par point de charge (168 235 lignes, 154 545 points).
+- **Descriptif seulement** : les chiffres montrent ce qui s'est passé, pas pourquoi. Aucune
+  conclusion causale n'est tirée.
 
 ## Extensions de périmètre
 
