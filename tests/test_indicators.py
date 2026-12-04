@@ -39,6 +39,43 @@ def test_pdc_par_habitant_ignore_un_code_hors_communes():
     assert len(resultat) == 2
 
 
+def donnees_acces():
+    return pd.DataFrame(
+        {
+            "implantation_station": [
+                "Voirie",
+                "Parking public",
+                "Parking public",
+                "Voirie",
+            ],
+            "condition_acces": [
+                "Accès libre",
+                "Accčs libre",
+                "Accès réservé",
+                "Accès libre",
+            ],
+            "horaires": ["24/7", " 24/7", "24/7", "Mo-Fr 08:00-18:00"],
+            "paiement_cb": [True, True, True, None],
+        }
+    )
+
+
+def test_criteres_acces_tolere_accents_abimes_et_espaces():
+    criteres = indicators.criteres_acces(donnees_acces())
+    assert criteres.loc[1, "accessible_a_tous"]
+
+
+def test_criteres_acces_exclut_acces_reserve():
+    criteres = indicators.criteres_acces(donnees_acces())
+    assert not criteres.loc[2, "accessible_a_tous"]
+
+
+def test_criteres_acces_part_accessible():
+    criteres = indicators.criteres_acces(donnees_acces())
+    assert criteres["accessible_a_tous"].mean() == pytest.approx(0.5)
+    assert criteres["voirie"].sum() == 2
+
+
 def donnees_q3():
     return pd.DataFrame(
         {
