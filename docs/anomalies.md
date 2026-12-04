@@ -69,3 +69,12 @@ request que son traitement. Une fiche par anomalie, numérotée ANO-01, ANO-02, 
 - **Cause probable :** confusion entre code postal et code INSEE à la saisie. Pour 91,6 % des lignes concernées, la valeur de `code_insee_commune` est identique à `consolidated_code_postal`.
 - **Traitement :** conserver les lignes, sans population (la jointure les laisse vides). Pas de correction automatique : un code postal couvre souvent plusieurs communes. Retrouver la commune via les coordonnées est une piste à décider avec le groupe.
 - **Impact :** ces points de charge sont exclus des calculs par commune (Q1). Au niveau du Calvados, l'effet est faible (2,1 %). Rare, mais possible : un code postal qui coïnciderait avec le vrai code INSEE d'une autre commune serait rattaché à tort.
+
+## ANO-08 : réseau du SDEC Énergie daté de 2026
+
+- **Colonnes :** `date_mise_en_service`, `nom_amenageur`
+- **Description :** presque tous les points de charge dont l'aménageur est « Syndicat Départemental d'Energies du Calvados (SDEC ENERGIE) » ont une date de mise en service en 2026, surtout en janvier (683 points) et février (328). Leur `date_maj` est surtout au 19 et 20/10/2026. Le réseau du SDEC (Mobisdec) existe pourtant depuis plusieurs années.
+- **Ampleur :** 1 111 des 1 117 points du SDEC (99,5 %), soit 1 111 des 1 147 mises en service de 2026 dans le Calvados (96,9 %) et 60 % des 1 848 points du département (fichier figé du 03/12/2026, après nettoyage).
+- **Cause probable :** redéclaration de tout le réseau début 2026 (changement d'exploitant ou d'identifiants) : la date déclarée serait celle de la nouvelle déclaration, pas celle de l'installation. Hypothèse non vérifiée, question à poser au commanditaire.
+- **Traitement :** signalé, dates conservées. 2026 est montrée à part dans Q3 (année incomplète, part du SDEC visible) et exclue de H2 (années complètes seulement). Contrôle de robustesse : H2 recalculée sans les points du SDEC (notebook, section 6).
+- **Impact :** Q3 dans le Calvados : le pic de 2026 est artificiel, et les années 2016 à 2025 sont sous-estimées d'autant, car l'ancienneté réelle du réseau du SDEC est inconnue. H2 : résultat inchangé sans le SDEC (× 17,3 avec, × 17,1 sans). Q1, Q2, Q4 et Q5 ne sont pas touchées (elles ne lisent pas la date).
