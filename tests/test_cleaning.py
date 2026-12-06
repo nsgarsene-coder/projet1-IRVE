@@ -82,5 +82,6 @@ def test_charger_population_garde_pmun_commune_et_arrondissement(tmp_path):
 def test_corriger_puissances():
     df = pd.DataFrame({"puissance_nominale": ["0", "22", "7.4", None]})
     res = corriger_puissances(df)
-    assert res["puissance_nominale"].isna().sum() == 2
-    assert res["puissance_nominale"].iloc[1] == 22
+    assert res["puissance_kw"].isna().sum() == 2
+    assert res["puissance_kw"].iloc[1] == 22
+    assert res["puissance_nominale"].iloc[0] == "0"

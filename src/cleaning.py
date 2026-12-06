@@ -97,9 +97,15 @@ def controle_jointure(df):
 
 
 def corriger_puissances(df, colonne="puissance_nominale"):
+    """Crée puissance_kw : la puissance en kW, vide si elle vaut 0 ou moins.
+
+    0 kW est un manquant déguisé : le laisser tirerait la moyenne
+    et la part des bornes lentes vers le bas. La colonne d'origine
+    est conservée telle quelle.
+    """
     df = df.copy()
     puissance = pd.to_numeric(df[colonne], errors="coerce")
-    df[colonne] = puissance.mask(puissance <= 0)
+    df["puissance_kw"] = puissance.mask(puissance <= 0)
     return df
 
 

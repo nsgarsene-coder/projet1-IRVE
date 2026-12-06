@@ -69,3 +69,12 @@ request que son traitement. Une fiche par anomalie, numérotée ANO-01, ANO-02, 
 - **Cause probable :** confusion entre code postal et code INSEE à la saisie. Pour 91,6 % des lignes concernées, la valeur de `code_insee_commune` est identique à `consolidated_code_postal`.
 - **Traitement :** conserver les lignes, sans population (la jointure les laisse vides). Pas de correction automatique : un code postal couvre souvent plusieurs communes. Retrouver la commune via les coordonnées est une piste à décider avec le groupe.
 - **Impact :** ces points de charge sont exclus des calculs par commune (Q1). Au niveau du Calvados, l'effet est faible (2,1 %). Rare, mais possible : un code postal qui coïnciderait avec le vrai code INSEE d'une autre commune serait rattaché à tort.
+
+## ANO-07 : puissance nominale à 0 kW
+
+- **Colonne :** `puissance_nominale`
+- **Description :** des points de charge déclarent une puissance de 0 kW, impossible pour une borne en service. Aucun mélange de watts et de kilowatts : aucune valeur entre 1 243 et 1 000 000.
+- **Ampleur :** 11 596 points sur 154 545 en France (7,5 %), dont 2 dans le Calvados (fichier figé du 03/12/2026, après dédoublonnage). Par ailleurs, 350 points dépassent 400 kW en France (600 kW : 308 ; 1 242 kW : 4), aucun dans le Calvados.
+- **Cause probable :** champ rempli par défaut quand la puissance est inconnue.
+- **Traitement :** `corriger_puissances` (src/cleaning.py) crée la colonne `puissance_kw` (en kW), où toute puissance ≤ 0 devient vide. La colonne d'origine est conservée telle quelle. Les valeurs au-dessus de 400 kW sont conservées.
+- **Impact :** Q2 utilise `puissance_kw` : les points à 0 kW ne sont classés dans aucune tranche, mais restent comptés dans les totaux (Q1, Q3, Q4, Q5).
