@@ -80,6 +80,24 @@ def test_extraire_zip_renvoie_les_fichiers_extraits(tmp_path):
 
 
 def test_les_sources_ont_les_noms_lus_par_le_nettoyage():
-    assert download.SOURCES["irve"]["fichier"] == "irve_consolide.csv"
-    # Version figée et datée, pas le lien qui suit la dernière consolidation.
-    assert "/r/" not in download.SOURCES["irve"]["url"]
+    irve = download.SOURCES["irve"]
+    assert irve["fichier"] == "irve_consolide.csv"
+    # Copie figée hébergée dans une Release, pas un lien data.gouv.fr qui disparaît.
+    assert "/releases/download/" in irve["url"]
+    assert len(irve["sha1"]) == 40
+
+
+def test_verifier_sha1_accepte_le_bon_fichier(tmp_path):
+    fichier = tmp_path / "f.csv"
+    fichier.write_bytes(b"abc")
+
+    # SHA-1 connu de "abc"
+    download.verifier_sha1(fichier, "a9993e364706816aba3e25717850c26c9cd0d89d")
+
+
+def test_verifier_sha1_refuse_un_fichier_modifie(tmp_path):
+    fichier = tmp_path / "f.csv"
+    fichier.write_bytes(b"abd")
+
+    with pytest.raises(ValueError, match="SHA-1"):
+        download.verifier_sha1(fichier, "a9993e364706816aba3e25717850c26c9cd0d89d")

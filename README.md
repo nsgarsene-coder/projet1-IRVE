@@ -24,12 +24,16 @@ Version proposée, en attente de validation par le commanditaire. Détail et his
 
 | Source | Producteur | Licence | Date de téléchargement | Périmètre retenu |
 | --- | --- | --- | --- | --- |
-| [Fichier consolidé des bornes de recharge (IRVE)](https://www.data.gouv.fr/fr/datasets/fichier-consolide-des-bornes-de-recharge-pour-vehicules-electriques/) | Aménageurs, consolidé par data.gouv.fr | Licence Ouverte Etalab 2.0 | 2026-11-12 (version figée) | Calvados (14) + comparaison nationale |
+| [Fichier consolidé des bornes de recharge (IRVE)](https://www.data.gouv.fr/fr/datasets/fichier-consolide-des-bornes-de-recharge-pour-vehicules-electriques/) | Aménageurs, consolidé par data.gouv.fr | Licence Ouverte Etalab 2.0 | 2026-12-03 (version figée) | Calvados (14) + comparaison nationale |
 | [Populations de référence 2023, en vigueur au 1er janvier 2026](https://www.data.gouv.fr/datasets/populations-de-reference) | INSEE | Licence Ouverte Etalab 2.0 | 2026-11-03 | Communes du Calvados (population municipale) |
 
-- **Version IRVE figée.** Le fichier consolidé est republié chaque jour. Le projet utilise la
-  consolidation du **12/11/2026** (`consolidation-etalab-schema-irve-statique-v-2.3.1-20261112.csv`,
-  169 279 lignes), pour que tout le monde obtienne les mêmes chiffres. Voir `docs/decisions.md`.
+- **Version IRVE figée.** Le fichier consolidé est republié chaque jour, et data.gouv.fr ne
+  garde que la version du jour. Le projet utilise la consolidation du **03/12/2026**
+  (`consolidation-etalab-schema-irve-statique-v-2.3.1-20261203.csv`, 168 235 lignes), dont une
+  copie est jointe à la Release
+  [`donnees-irve-20261203`](https://github.com/nsgarsene-coder/projet1-IRVE/releases/tag/donnees-irve-20261203)
+  du dépôt. `python -m src.download` la télécharge et vérifie son empreinte SHA-1, pour que tout
+  le monde obtienne les mêmes chiffres. Voir `docs/decisions.md`.
 - **Pas de données dans Git** (`data/` est dans `.gitignore`). `python -m src.download` les
   récupère dans `data/raw/` et note l'URL, la date et la taille de chaque fichier dans
   `data/raw/sources.csv`.
@@ -77,22 +81,24 @@ Avec l'environnement `.venv` activé, depuis la racine du dépôt, dans cet ordr
 
 | Étape | Commande | Résultat attendu |
 | --- | --- | --- |
-| 1. Télécharger les données | `python -m src.download` | `data/raw/irve_consolide.csv` (environ 118 Mo) et les populations INSEE extraites dans `data/raw/` |
+| 1. Télécharger les données | `python -m src.download` | `data/raw/irve_consolide.csv` (environ 116 Mo) et les populations INSEE extraites dans `data/raw/` |
 | 2. Nettoyer et joindre la population | `python -m src.cleaning` | `data/processed/irve_nettoye.parquet`, avec le nombre de lignes avant et après nettoyage et le contrôle de la jointure |
 | 3. Relancer l'analyse | `jupyter notebook notebooks/01_exploration.ipynb`, puis *Kernel > Restart & Run All* | Le notebook tourne de bout en bout sans erreur |
 | 4. Ouvrir le tableau de bord | `streamlit run app/dashboard.py` | Le tableau de bord s'ouvre dans le navigateur (http://localhost:8501) |
 
 Les étapes 1 et 2 ne sont à faire qu'une fois. Il faut les relancer si `data/` a été supprimé.
 
-> ⚠️ **État au 12/11/2026** : le tableau de bord lit `data/processed/irve_calvados.parquet`,
+> ⚠️ **État au 03/12/2026** : le tableau de bord lit `data/processed/irve_calvados.parquet`,
 > que le nettoyage ne produit pas encore. En attendant, il affiche des **données de
 > démonstration générées au hasard**, pas les vraies bornes. Ses chiffres ne doivent pas être cités.
 
 **En cas de problème**
 
 - `CERTIFICATE_VERIFY_FAILED` au téléchargement : un antivirus inspecte probablement le trafic
-  HTTPS (c'est le cas d'Avast). Ajoutez `data.gouv.fr`, `static.data.gouv.fr` et `api.insee.fr`
-  aux exceptions de son agent Web, ou désactivez temporairement l'analyse HTTPS.
+  HTTPS (c'est le cas d'Avast). Ajoutez `github.com`, `objects.githubusercontent.com` et
+  `api.insee.fr` aux exceptions de son agent Web, ou désactivez temporairement l'analyse HTTPS.
+- `ValueError: … SHA-1 …` au téléchargement : le fichier reçu n'est pas la version figée
+  (téléchargement corrompu). Le fichier est supprimé ; relancez `python -m src.download`.
 - `ModuleNotFoundError: No module named 'src'` : la commande a été lancée hors de la racine du
   dépôt, ou sans `python -m`.
 - `FileNotFoundError` sur `irve_consolide.csv` ou `irve_nettoye.parquet` : l'étape précédente
@@ -115,11 +121,40 @@ Ajouts par rapport à l'annexe B : `tests/`, `requirements-dev.txt`, `pyproject.
 
 ## Résultats principaux
 
-*(Trois à cinq constats, une phrase chacun, en fin de projet.)*
+Sur le fichier figé du 03/12/2026, Calvados comparé à la France. Détail et graphiques dans
+`notebooks/01_exploration.ipynb`.
+
+- **Q1, zones blanches** : *(à compléter, section 5.1)*
+- **Q2, puissance** : *(à compléter, section 5.2)*
+- **Q3, rythme de mise en service** : le Calvados a mis en service en moyenne **134 points de
+  charge par an en 2022-2025, contre 7,75 en 2018-2021**, soit 17 fois plus ; la France est
+  passée de 3 383 à 14 190 par an (4,2 fois plus). Dans les deux cas, le pic est en 2023 et le
+  rythme baisse depuis. **H2 est confirmée.**
+- **Q4, opérateurs** : *(à compléter, section 5.4)*
+- **Q5, accès pour tous** : *(à compléter, section 5.5)*
+- **H1, communes rurales** : *(à compléter, section 6)*
 
 ## Limites
 
-*(Principales limites des données et de l'analyse. Voir [`docs/anomalies.md`](docs/anomalies.md).)*
+Le détail de chaque anomalie est dans [`docs/anomalies.md`](docs/anomalies.md).
+
+- **Données déclaratives** : le fichier réunit ce que les aménageurs ont déclaré. Une borne
+  non déclarée n'existe pas pour l'analyse, et rien ne garantit qu'une borne déclarée
+  fonctionne.
+- **Une photo à une date** : la consolidation du 03/12/2026, figée. Les bornes déclarées après
+  cette date n'y sont pas.
+- **Dates de mise en service (ANO-01)** : lisibles pour 94,3 % des points du Calvados, mais
+  seulement 55,1 % en France. Les volumes nationaux par année sont donc sous-estimés.
+- **Dates 2026 du SDEC Énergie (ANO-08)** : 1 111 des 1 117 points du SDEC sont datés de 2026,
+  sans doute une redéclaration de son réseau. L'ancienneté réelle de ce réseau est inconnue, et
+  les années 2016 à 2025 du Calvados sont sous-estimées d'autant.
+- **Code commune (ANO-05, ANO-06)** : 44,8 % des points français n'ont pas de code INSEE et
+  sont absents des calculs par commune. Dans le Calvados, 41 points ont un code postal à la
+  place du code INSEE et n'ont pas de population.
+- **Doublons (ANO-02)** : un même point peut être déclaré plusieurs fois ; on garde une seule
+  ligne par point de charge (168 235 lignes, 154 545 points).
+- **Descriptif seulement** : les chiffres montrent ce qui s'est passé, pas pourquoi. Aucune
+  conclusion causale n'est tirée.
 
 ## Extensions de périmètre
 
