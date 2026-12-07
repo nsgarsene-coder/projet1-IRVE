@@ -124,15 +124,26 @@ Ajouts par rapport à l'annexe B : `tests/`, `requirements-dev.txt`, `pyproject.
 Sur le fichier figé du 03/12/2026, Calvados comparé à la France. Détail et graphiques dans
 `notebooks/01_exploration.ipynb`.
 
-- **Q1, zones blanches** : *(à compléter, section 5.1)*
+- **Q1, zones blanches** : le Calvados compte **26,0 points de charge pour 10 000 habitants,
+  contre 22,7 en France**. Mais **295 communes sur 526 (56,1 %) n'en ont aucun** : ces zones
+  blanches regroupent 110 444 habitants (15,6 %) et sont de petites communes (la plus peuplée
+  compte 2 613 habitants). 39 communes d'au moins 2 000 habitants sont équipées, mais moins que
+  la moyenne française.
 - **Q2, puissance** : *(à compléter, section 5.2)*
 - **Q3, rythme de mise en service** : le Calvados a mis en service en moyenne **134 points de
   charge par an en 2022-2025, contre 7,75 en 2018-2021**, soit 17 fois plus ; la France est
   passée de 3 383 à 14 190 par an (4,2 fois plus). Dans les deux cas, le pic est en 2023 et le
   rythme baisse depuis. **H2 est confirmée.**
 - **Q4, opérateurs** : *(à compléter, section 5.4)*
-- **Q5, accès pour tous** : *(à compléter, section 5.5)*
-- **H1, communes rurales** : *(à compléter, section 6)*
+- **Q5, accès pour tous** : **16,9 % des points sont accessibles à tous** (accès libre,
+  24 h/24, paiement par carte), contre 26,8 % en France. Ce qui bloque, c'est le paiement par
+  carte (17,6 % contre 30,5 %) : le réseau du SDEC Énergie (1 117 points, 60 % du département)
+  n'en déclare aucun. Sans le SDEC, la part monte à 42,8 %.
+- **H1, communes rurales** : **H1 est confirmée** (médiane de 0,0 point pour 10 000 habitants
+  dans les communes rurales, contre 21,1 dans les urbaines) : deux communes rurales sur trois
+  n'ont aucune borne. Le tourisme est un facteur de confusion : 6 des 10 communes les mieux
+  équipées (d'au moins 1 000 habitants) sont des communes touristiques de la côte. C'est un
+  lien, pas une cause.
 
 ## Limites
 
