@@ -168,7 +168,7 @@ densite_val = (nb_pdc / pop_14 * 10_000) if pop_14 and pop_14 > 0 else None
 c1, c2, c3, c4 = st.columns(4)
 c1.metric("Points de charge (PDC)", f"{nb_pdc:,}".replace(",", " "))
 c2.metric("Stations", f"{nb_stations:,}".replace(",", " "))
-c3.metric("Part de charge rapide (>= 50 kW)", f"{part_rapide:.1f} %")
+c3.metric("Part des points de 50 kW ou plus", f"{part_rapide:.1f} %")
 densite_txt = f"{densite_val:.1f}" if densite_val is not None else "N/A"
 c4.metric("Densité (PDC / 10 000 hab.)", densite_txt)
 
@@ -286,8 +286,9 @@ with tab_communes:
     if not df_pop.empty and "code_insee_commune" in df_filtered.columns:
         df_com_kpi = pdc_par_habitant(df_filtered, df_pop)
         if "pdc_10000" in df_com_kpi.columns:
-            df_com_kpi = df_com_kpi.sort_values("pdc_10000", ascending=False)
-        st.dataframe(df_com_kpi, use_container_width=True, hide_index=True)
+            # Les zones blanches (0 point) en tête, comme dans le notebook (Q1).
+            df_com_kpi = df_com_kpi.sort_values("pdc_10000", ascending=True)
+        st.dataframe(df_com_kpi, width="stretch", hide_index=True)
     else:
         st.info(
             "Référentiel démographique INSEE indisponible pour le calcul par habitant."
