@@ -4,6 +4,7 @@ from src.cleaning import (
     charger_population,
     controle_jointure,
     corriger_dates,
+    corriger_puissances,
     joindre_population,
     normaliser_booleens,
     remplacer_manquants_deguises,
@@ -76,3 +77,11 @@ def test_charger_population_garde_pmun_commune_et_arrondissement(tmp_path):
     res = charger_population(fichier)
     assert sorted(res["code_insee_commune"]) == ["14118", "75101"]
     assert res["population"].sum() == 17000
+
+
+def test_corriger_puissances():
+    df = pd.DataFrame({"puissance_nominale": ["0", "22", "7.4", None]})
+    res = corriger_puissances(df)
+    assert res["puissance_kw"].isna().sum() == 2
+    assert res["puissance_kw"].iloc[1] == 22
+    assert res["puissance_nominale"].iloc[0] == "0"

@@ -70,6 +70,31 @@ def pdc_par_habitant(irve: pd.DataFrame, population: pd.DataFrame) -> pd.DataFra
     return resultat
 
 
+# Q5 : accès pour tous
+
+# Valeurs de la colonne horaires qui signifient « ouvert 24 h/24, 7 j/7 ».
+HORAIRES_24H = ["24/7", "Mo-Su 00:00-23:59", "Mo-Su 00:00-24:00", "Mo-Su 00:00-23:57"]
+
+
+def criteres_acces(irve: pd.DataFrame) -> pd.DataFrame:
+    """Pour chaque point de charge, les critères d'accès pour tous (Q5)."""
+    criteres = pd.DataFrame(index=irve.index)
+    criteres["voirie"] = irve["implantation_station"].isin(["Voirie"])
+    # « libre » plutôt que « Accès libre » : certaines lignes ont des accents abîmés
+    # (« Accčs libre »).
+    criteres["acces_libre"] = irve["condition_acces"].str.contains(
+        "libre", case=False, na=False
+    )
+    # strip : certaines valeurs commencent par une espace (« 24/7 »).
+    criteres["h24"] = irve["horaires"].str.strip().isin(HORAIRES_24H)
+    # Une case vide compte comme « pas de paiement par carte ».
+    criteres["paiement_cb"] = irve["paiement_cb"].eq(True).fillna(False).astype(bool)
+    criteres["accessible_a_tous"] = (
+        criteres["acces_libre"] & criteres["h24"] & criteres["paiement_cb"]
+    )
+    return criteres
+
+
 # Q3 : mises en service par an
 
 

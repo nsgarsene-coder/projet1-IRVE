@@ -70,6 +70,14 @@ request que son traitement. Une fiche par anomalie, numérotée ANO-01, ANO-02, 
 - **Traitement :** conserver les lignes, sans population (la jointure les laisse vides). Pas de correction automatique : un code postal couvre souvent plusieurs communes. Retrouver la commune via les coordonnées est une piste à décider avec le groupe.
 - **Impact :** ces points de charge sont exclus des calculs par commune (Q1). Au niveau du Calvados, l'effet est faible (2,1 %). Rare, mais possible : un code postal qui coïnciderait avec le vrai code INSEE d'une autre commune serait rattaché à tort.
 
+## ANO-07 : puissance nominale à 0 kW
+
+- **Colonne :** `puissance_nominale`
+- **Description :** des points de charge déclarent une puissance de 0 kW, impossible pour une borne en service. Aucun mélange de watts et de kilowatts : aucune valeur entre 1 243 et 1 000 000.
+- **Ampleur :** 11 596 points sur 154 545 en France (7,5 %), dont 2 dans le Calvados (fichier figé du 03/12/2026, après dédoublonnage). Par ailleurs, 350 points dépassent 400 kW en France (600 kW : 308 ; 1 242 kW : 4), aucun dans le Calvados.
+- **Cause probable :** champ rempli par défaut quand la puissance est inconnue.
+- **Traitement :** `corriger_puissances` (src/cleaning.py) crée la colonne `puissance_kw` (en kW), où toute puissance ≤ 0 devient vide. La colonne d'origine est conservée telle quelle. Les valeurs au-dessus de 400 kW sont conservées.
+- **Impact :** Q2 utilise `puissance_kw` : les points à 0 kW ne sont classés dans aucune tranche, mais restent comptés dans les totaux (Q1, Q3, Q4, Q5).
 ## ANO-08 : réseau du SDEC Énergie daté de 2026
 
 - **Colonnes :** `date_mise_en_service`, `nom_amenageur`
@@ -78,3 +86,11 @@ request que son traitement. Une fiche par anomalie, numérotée ANO-01, ANO-02, 
 - **Cause probable :** redéclaration de tout le réseau début 2026 (changement d'exploitant ou d'identifiants) : la date déclarée serait celle de la nouvelle déclaration, pas celle de l'installation. Hypothèse non vérifiée, question à poser au commanditaire.
 - **Traitement :** signalé, dates conservées. 2026 est montrée à part dans Q3 (année incomplète, part du SDEC visible) et exclue de H2 (années complètes seulement). Contrôle de robustesse : H2 recalculée sans les points du SDEC (notebook, section 6).
 - **Impact :** Q3 dans le Calvados : le pic de 2026 est artificiel, et les années 2016 à 2025 sont sous-estimées d'autant, car l'ancienneté réelle du réseau du SDEC est inconnue. H2 : résultat inchangé sans le SDEC (× 17,3 avec, × 17,1 sans). Q1, Q2, Q4 et Q5 ne sont pas touchées (elles ne lisent pas la date).
+## ANO-09 : accents abîmés et espaces en trop dans les textes
+
+- **Colonnes :** `condition_acces`, `implantation_station`, `horaires`
+- **Description :** certains textes ont des accents abîmés : « Accčs libre » au lieu de « Accès libre », « Station dédiée ŕ la recharge rapide » au lieu de « à ». Certains horaires commencent par une espace (« 24/7 »).
+- **Ampleur :** France : 10 159 lignes « Accčs libre » ou « AccŹs libre » (6,6 %) et 4 536 horaires avec une espace. Calvados : 135 lignes (7,3 %) et 88 horaires (fichier figé du 03/12/2026, après nettoyage).
+- **Cause probable :** caractères mal convertis (problème d'encodage) chez certains producteurs de données.
+- **Traitement :** conservé, pas de correction dans le fichier. `criteres_acces` (Q5) cherche seulement le mot « libre » et retire les espaces des horaires avant de comparer. Test : `test_criteres_acces_tolere_accents_abimes_et_espaces`.
+- **Impact :** sans ce traitement, Q5 compterait à tort 135 points du Calvados comme non accessibles. Toute analyse qui filtre `implantation_station` doit aussi en tenir compte (« ŕ » au lieu de « à »).
