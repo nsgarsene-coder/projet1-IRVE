@@ -1,6 +1,5 @@
 """Tableau de bord analytique des IRVE — Département du Calvados (14)."""
 
-import inspect
 import sys
 from pathlib import Path
 
@@ -11,6 +10,7 @@ if str(ROOT) not in sys.path:
 import pandas as pd
 import streamlit as st
 
+from src.cleaning import charger_population
 from src.indicators import (
     comparer_departement_france,
     compute_kpis,
@@ -29,13 +29,12 @@ INSEE_PATH = ROOT / "data" / "raw" / "DS_POPULATIONS_REFERENCE_2023_data.csv"
 
 
 def _categoriser_puissance(puissance: pd.Series) -> pd.Series:
-    """Classe la puissance nominale (kW) selon les paliers standards IRVE."""
+    """Classe la puissance nominale (kW) selon les paliers définis dans decisions.md."""
     p = pd.to_numeric(puissance, errors="coerce")
     result = pd.Series("Non renseignée", index=puissance.index, dtype="object")
-    result[p < 7.4] = "Normale (< 7,4 kW)"
-    result[(p >= 7.4) & (p <= 22)] = "Accélérée (7,4 - 22 kW)"
-    result[(p > 22) & (p < 50)] = "Rapide (22 - 50 kW)"
-    result[p >= 50] = "Haute puissance (>= 50 kW)"
+    result[p <= 22] = "Lente (<= 22 kW)"
+    result[(p > 22) & (p < 150)] = "Rapide (22 - 150 kW)"
+    result[p >= 150] = "Ultra-rapide (>= 150 kW)"
     return result
 
 
@@ -51,12 +50,12 @@ def load_irve() -> pd.DataFrame:
         )
 
     insee_col = next(
-        (c for c in ["code_insee", "code_insee_commune"] if c in df.columns),
+        (c for c in ["code_insee_commune", "code_insee"] if c in df.columns),
         None,
     )
     if insee_col:
-        df["code_insee"] = df[insee_col].astype(str).str.strip().str.zfill(5)
-        df["code_departement"] = df["code_insee"].str[:2]
+        df["code_insee_commune"] = df[insee_col].astype(str).str.strip().str.zfill(5)
+        df["code_departement"] = df["code_insee_commune"].str[:2]
     elif "code_departement" in df.columns:
         df["code_departement"] = (
             df["code_departement"].astype(str).str.strip().str.zfill(2)
@@ -72,7 +71,8 @@ def load_irve() -> pd.DataFrame:
         dates = pd.to_datetime(df["date_mise_en_service"], errors="coerce")
         df["annee_mise_en_service"] = dates.dt.year
 
-    if "categorie_puissance" not in df.columns and "puissance_nominale" in df.columns:
+    # Recalcul systématique selon decisions.md (lente <= 22, rapide 22-150, ultra-rapide >= 150)
+    if "puissance_nominale" in df.columns:
         df["categorie_puissance"] = _categoriser_puissance(df["puissance_nominale"])
 
     if "nom_commune" not in df.columns and "consolidated_commune" in df.columns:
@@ -82,33 +82,12 @@ def load_irve() -> pd.DataFrame:
 
 
 @st.cache_data
-def load_population(df_irve: pd.DataFrame) -> pd.DataFrame:
-    """Construit le référentiel démographique communal."""
-    if "code_insee" in df_irve.columns and "population" in df_irve.columns:
-        pop_parquet = (
-            df_irve[["code_insee", "population"]]
-            .dropna()
-            .drop_duplicates(subset=["code_insee"])
-        )
-        if not pop_parquet.empty:
-            pop_parquet["population"] = pd.to_numeric(
-                pop_parquet["population"], errors="coerce"
-            )
-            return pop_parquet.dropna()
-
+def load_population() -> pd.DataFrame:
+    """Population municipale INSEE 2023 des communes du Calvados (Q1)."""
     if not INSEE_PATH.exists():
-        return pd.DataFrame(columns=["code_insee", "population"])
-    pop = pd.read_csv(INSEE_PATH, sep=";", dtype=str)
-    geo_col = next((c for c in pop.columns if "GEO" in c.upper()), pop.columns[0])
-    val_col = next(
-        (c for c in pop.columns if "OBS_VALUE" in c.upper()), pop.columns[-1]
-    )
-    return pd.DataFrame(
-        {
-            "code_insee": pop[geo_col].str.strip().str.zfill(5),
-            "population": pd.to_numeric(pop[val_col], errors="coerce"),
-        }
-    ).dropna()
+        return pd.DataFrame(columns=["code_insee_commune", "population"])
+    pop = charger_population(INSEE_PATH)
+    return pop[pop["code_insee_commune"].str.startswith("14")].copy()
 
 
 st.title("Infrastructures de Recharge pour Véhicules Électriques — Calvados (14)")
@@ -119,12 +98,12 @@ st.caption(
 if not IRVE_PATH.exists():
     st.error(
         f"Jeu de données introuvable : `{IRVE_PATH}`. "
-        "Exécuter `python src/download.py` puis `python src/cleaning.py`."
+        "Exécuter `python -m src.download` puis `python -m src.cleaning`."
     )
     st.stop()
 
 df_france = load_irve()
-df_pop = load_population(df_france)
+df_pop = load_population()
 df_14 = df_france[df_france["code_departement"] == "14"].copy()
 
 # Paramètres de filtrage (TB-02)
@@ -170,28 +149,21 @@ st.sidebar.download_button(
 )
 
 # 1. Synthèse des indicateurs clés (TB-01)
-pop_14 = (
-    df_pop[df_pop["code_insee"].str.startswith("14")]["population"].sum()
-    if not df_pop.empty
-    else None
-)
+pop_14 = df_pop["population"].sum() if not df_pop.empty else None
+kpis = compute_kpis(df_filtered)
 
-if "population" in inspect.signature(compute_kpis).parameters:
-    kpis = compute_kpis(df_filtered, population=pop_14)
-else:
-    kpis = compute_kpis(df_filtered)
-
-nb_pdc = kpis.get("nb_pdc", len(df_filtered))
+nb_pdc = kpis.get("total_pdc", kpis.get("nb_pdc", len(df_filtered)))
 nb_stations = kpis.get(
-    "nb_stations",
-    df_filtered["id_station_itinerance"].nunique()
-    if "id_station_itinerance" in df_filtered.columns
-    else 0,
+    "total_stations",
+    kpis.get(
+        "nb_stations",
+        df_filtered["id_station_itinerance"].nunique()
+        if "id_station_itinerance" in df_filtered.columns
+        else 0,
+    ),
 )
-part_rapide = kpis.get("part_rapide_pct", 0.0)
-densite_val = kpis.get("pdc_pour_10k_hab")
-if densite_val is None and pop_14 and pop_14 > 0:
-    densite_val = nb_pdc / pop_14 * 10_000
+part_rapide = kpis.get("part_rapide", kpis.get("part_rapide_pct", 0.0))
+densite_val = (nb_pdc / pop_14 * 10_000) if pop_14 and pop_14 > 0 else None
 
 c1, c2, c3, c4 = st.columns(4)
 c1.metric("Points de charge (PDC)", f"{nb_pdc:,}".replace(",", " "))
@@ -204,6 +176,7 @@ st.divider()
 
 # 2. Dynamique temporelle et benchmark national (TB-03, TB-04)
 col_g1, col_g2 = st.columns(2)
+
 with col_g1:
     st.subheader("L'accélération des déploiements s'observe à partir de 2021")
     evol = mises_en_service_par_an(df_filtered)
@@ -215,37 +188,38 @@ with col_g1:
                 columns={"nb_pdc": "Nombre de PDC"}
             )
         st.bar_chart(evol_chart, y_label="Nombre de PDC", x_label="Année")
-    st.caption("Source : data.gouv.fr (IRVE consolidé, périmètre Calvados filtré).")
+    st.caption(
+        "Note : l'année 2026 est incomplète et 1 111 points du SDEC y sont datés (ANO-08). "
+        "Source : data.gouv.fr (IRVE consolidé, périmètre Calvados filtré)."
+    )
 
 with col_g2:
-    st.subheader("La croissance du Calvados suit la trajectoire nationale")
-    params_comp = list(inspect.signature(comparer_departement_france).parameters.keys())
-    if len(params_comp) >= 2:
-        comp = comparer_departement_france(df_france, "14")
-    else:
-        comp = comparer_departement_france(df_france)
-
+    st.subheader(
+        "Sauf en 2016 et 2023, le Calvados pèse moins dans les mises en service "
+        "que dans la population"
+    )
+    comp = comparer_departement_france(df_france, "14")
     if isinstance(comp, pd.DataFrame) and not comp.empty:
-        if {"annee", "territoire", "indice_base_100"}.issubset(comp.columns):
-            comp_pivot = comp.pivot(
-                index="annee", columns="territoire", values="indice_base_100"
-            )
-        elif "annee" in comp.columns:
-            comp_pivot = comp.set_index("annee")
-        else:
-            comp_pivot = comp
-        st.line_chart(
-            comp_pivot,
-            y_label="Indice cumulé (base 100 en 2019)",
+        part = comp.loc[2016:2025, ["part_departement_pct"]].rename(
+            columns={"part_departement_pct": "Part du Calvados (%)"}
+        )
+        st.bar_chart(
+            part,
+            y_label="Part des mises en service françaises (%)",
             x_label="Année",
         )
-    st.caption("Source : data.gouv.fr (IRVE consolidé, Calvados vs France entière).")
+    st.caption(
+        "Repère : le Calvados pèse environ 1 % de la population française. "
+        "Source : data.gouv.fr (IRVE consolidé)."
+    )
 
 # 3. Structure territoriale par puissance et concentration des opérateurs (EF-04)
 col_g3, col_g4 = st.columns(2)
 
 with col_g3:
-    st.subheader("La haute puissance reste concentrée sur les pôles urbains majeurs")
+    st.subheader(
+        "Répartition des points de charge par puissance dans les 10 premières communes"
+    )
     if "nom_commune" in df_filtered.columns and not df_filtered.empty:
         top_communes = df_filtered["nom_commune"].value_counts().head(10).index
         df_zone = df_filtered[df_filtered["nom_commune"].isin(top_communes)]
@@ -307,10 +281,12 @@ with tab_carte:
             st.map(df_map)
         else:
             st.info("Aucune coordonnée géographique valide pour la sélection courante.")
+
 with tab_communes:
-    if not df_pop.empty and "code_insee" in df_filtered.columns:
-        df_pop_merge = df_pop.rename(columns={"code_insee": "code_insee_commune"})
-        df_com_kpi = pdc_par_habitant(df_filtered, df_pop_merge)
+    if not df_pop.empty and "code_insee_commune" in df_filtered.columns:
+        df_com_kpi = pdc_par_habitant(df_filtered, df_pop)
+        if "pdc_10000" in df_com_kpi.columns:
+            df_com_kpi = df_com_kpi.sort_values("pdc_10000", ascending=False)
         st.dataframe(df_com_kpi, use_container_width=True, hide_index=True)
     else:
         st.info(
