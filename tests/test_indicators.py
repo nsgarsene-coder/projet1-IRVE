@@ -121,3 +121,17 @@ def test_tester_h2_refuse_une_annee_incomplete():
         indicators.tester_h2(
             pd.Series(dtype=int), apres=(2022, 2026), annee_en_cours=2026
         )
+
+
+def test_classe_puissance_bornes():
+    p = pd.Series(["7.4", "22", "22.1", "149.9", "150", "0", None, "abc"])
+    res = indicators.classe_puissance(p).tolist()
+    assert res[:5] == ["lente", "lente", "rapide", "rapide", "ultra-rapide"]
+    assert pd.isna(res[5]) and pd.isna(res[6]) and pd.isna(res[7])
+
+
+def test_repartition_classes_puissance():
+    df = pd.DataFrame({"puissance_kw": ["7", "22", "50", "150", "350", None]})
+    res = indicators.repartition_classes_puissance(df)
+    assert res["points_de_charge"].tolist() == [2, 1, 2]
+    assert res["part_%"].tolist() == [40.0, 20.0, 40.0]

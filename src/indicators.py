@@ -156,3 +156,24 @@ def tester_h2(
         "rapport": float(moyenne_apres / moyenne_avant) if moyenne_avant else None,
         "confirmee": bool(moyenne_apres > moyenne_avant),
     }
+
+
+def classe_puissance(puissance):
+    p = pd.to_numeric(puissance, errors="coerce")
+    classe = pd.Series(pd.NA, index=p.index, dtype="object")
+    classe[(p > 0) & (p <= 22)] = "lente"
+    classe[(p > 22) & (p < 150)] = "rapide"
+    classe[p >= 150] = "ultra-rapide"
+    return classe
+
+
+def repartition_classes_puissance(df, colonne="puissance_kw"):
+    classe = classe_puissance(df[colonne])
+    ordre = ["lente", "rapide", "ultra-rapide"]
+    effectifs = classe.value_counts().reindex(ordre, fill_value=0)
+    return pd.DataFrame(
+        {
+            "points_de_charge": effectifs,
+            "part_%": (effectifs / effectifs.sum() * 100).round(1),
+        }
+    )
