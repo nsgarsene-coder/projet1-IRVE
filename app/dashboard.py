@@ -1,181 +1,305 @@
-"""app/dashboard.py - Tableau de bord décisionnel SDIRVE Calvados (14)."""
+"""Tableau de bord analytique des IRVE — Département du Calvados (14)."""
 
 import sys
 from pathlib import Path
 
-# Indique à Python d'inclure le dossier principal du projet pour trouver src
-ROOT_DIR = Path(__file__).resolve().parent.parent
-if str(ROOT_DIR) not in sys.path:
-    sys.path.append(str(ROOT_DIR))
+ROOT = Path(__file__).resolve().parent.parent
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
 
-import matplotlib.pyplot as plt
-import numpy as np
 import pandas as pd
-import seaborn as sns
 import streamlit as st
 
+from src.cleaning import charger_population
 from src.indicators import (
+    comparer_departement_france,
     compute_kpis,
-    compute_power_distribution,
-    compute_temporal_evolution,
+    mises_en_service_par_an,
+    parts_operateurs,
+    pdc_par_habitant,
 )
 
-# Configuration de la page
 st.set_page_config(
-    page_title="SDIRVE Calvados - Tableau de Bord IRVE",
+    page_title="IRVE Calvados (14) — Analyse territoriale",
     layout="wide",
 )
 
-sns.set_palette("cividis")
+IRVE_PATH = ROOT / "data" / "processed" / "irve_nettoye.parquet"
+INSEE_PATH = ROOT / "data" / "raw" / "DS_POPULATIONS_REFERENCE_2023_data.csv"
+
+
+def _categoriser_puissance(puissance: pd.Series) -> pd.Series:
+    """Classe la puissance nominale (kW) selon les paliers définis dans decisions.md."""
+    p = pd.to_numeric(puissance, errors="coerce")
+    result = pd.Series("Non renseignée", index=puissance.index, dtype="object")
+    result[p <= 22] = "Lente (<= 22 kW)"
+    result[(p > 22) & (p < 150)] = "Rapide (22 - 150 kW)"
+    result[p >= 150] = "Ultra-rapide (>= 150 kW)"
+    return result
 
 
 @st.cache_data
-def load_data():
-    """Charge les données traitées ou génère un jeu de démo en secours."""
-    # Recherche du fichier avec chemin absolu résolu
-    base_dir = Path(__file__).resolve().parent.parent
-    data_path = base_dir / "data" / "processed" / "irve_calvados.parquet"
+def load_irve() -> pd.DataFrame:
+    """Charge le jeu de données IRVE nettoyé et harmonise les variables analytiques."""
+    df = pd.read_parquet(IRVE_PATH)
 
-    if data_path.exists():
-        return pd.read_parquet(data_path)
+    if "puissance_nominale" in df.columns:
+        df["puissance_nominale"] = pd.to_numeric(
+            df["puissance_nominale"].astype(str).str.replace(",", ".", regex=False),
+            errors="coerce",
+        )
 
-    # Fallback automatique : génère les données directement en mémoire
-    np.random.seed(42)
-    n = 500
-    annees = np.random.choice(
-        [2019, 2020, 2021, 2022, 2023, 2024, 2025, 2026, np.nan],
-        size=n,
-        p=[0.05, 0.10, 0.15, 0.20, 0.20, 0.15, 0.10, 0.03, 0.02],
+    insee_col = next(
+        (c for c in ["code_insee_commune", "code_insee"] if c in df.columns),
+        None,
     )
-    puissances = np.random.choice(
-        [7.4, 22.0, 50.0, 150.0, 300.0],
-        size=n,
-        p=[0.40, 0.35, 0.15, 0.07, 0.03],
-    )
-    categories = [
-        "Lente (<= 22 kW)"
-        if p <= 22
-        else "Rapide (22-150 kW)"
-        if p < 150
-        else "Ultra-rapide (>= 150 kW)"
-        for p in puissances
-    ]
+    if insee_col:
+        df["code_insee_commune"] = df[insee_col].astype(str).str.strip().str.zfill(5)
+        df["code_departement"] = df["code_insee_commune"].str[:2]
+    elif "code_departement" in df.columns:
+        df["code_departement"] = (
+            df["code_departement"].astype(str).str.strip().str.zfill(2)
+        )
+    else:
+        st.error(f"Aucune colonne géographique exploitable : {list(df.columns)}")
+        st.stop()
 
-    return pd.DataFrame(
-        {
-            "id_pdc_itinerance": [f"FR*S14*P{i:04d}" for i in range(n)],
-            "id_station_itinerance": [f"FR*S14*S{i // 3:03d}" for i in range(n)],
-            "puissance_nominale": puissances,
-            "categorie_puissance": categories,
-            "annee_mise_en_service": annees,
-            "date_mise_en_service": [
-                f"{int(a)}-06-15" if pd.notna(a) else None for a in annees
-            ],
-            "code_insee_commune": np.random.choice(
-                ["14118", "14366", "14047", "14762", "14220"], size=n
-            ),
-        }
-    )
+    if (
+        "annee_mise_en_service" not in df.columns
+        and "date_mise_en_service" in df.columns
+    ):
+        dates = pd.to_datetime(df["date_mise_en_service"], errors="coerce")
+        df["annee_mise_en_service"] = dates.dt.year
+
+    # Recalcul systématique selon decisions.md (lente <= 22, rapide 22-150, ultra-rapide >= 150)
+    if "puissance_nominale" in df.columns:
+        df["categorie_puissance"] = _categoriser_puissance(df["puissance_nominale"])
+
+    if "nom_commune" not in df.columns and "consolidated_commune" in df.columns:
+        df["nom_commune"] = df["consolidated_commune"]
+
+    return df
 
 
-df = load_data()
+@st.cache_data
+def load_population() -> pd.DataFrame:
+    """Population municipale INSEE 2023 des communes du Calvados (Q1)."""
+    if not INSEE_PATH.exists():
+        return pd.DataFrame(columns=["code_insee_commune", "population"])
+    pop = charger_population(INSEE_PATH)
+    return pop[pop["code_insee_commune"].str.startswith("14")].copy()
 
-# Titre
-st.title("Schéma Directeur IRVE - Département du Calvados (14)")
+
+st.title("Infrastructures de Recharge pour Véhicules Électriques — Calvados (14)")
 st.caption(
-    "Source : Fichier consolidé IRVE (data.gouv.fr) & INSEE | Licence Etalab 2.0"
+    "Sources : consolidation nationale IRVE (data.gouv.fr) et recensement INSEE 2023."
 )
 
-# -----------------------------------------------------------------------------
-# FILTRES
-# -----------------------------------------------------------------------------
-st.sidebar.header("Filtres d'analyse")
-categories_disponibles = sorted(df["categorie_puissance"].dropna().unique())
-selected_categories = st.sidebar.multiselect(
-    "Classe de puissance",
-    options=categories_disponibles,
-    default=categories_disponibles,
-)
-
-annees_valides = df["annee_mise_en_service"].dropna().astype(int).unique().tolist()
-min_annee, max_annee = min(annees_valides), max(annees_valides)
-selected_annees = st.sidebar.slider(
-    "Période de mise en service",
-    min_value=min_annee,
-    max_value=max_annee,
-    value=(min_annee, max_annee),
-)
-
-df_filtered = df[
-    (df["categorie_puissance"].isin(selected_categories))
-    & (
-        (df["annee_mise_en_service"].isna())
-        | (df["annee_mise_en_service"].between(selected_annees[0], selected_annees[1]))
+if not IRVE_PATH.exists():
+    st.error(
+        f"Jeu de données introuvable : `{IRVE_PATH}`. "
+        "Exécuter `python -m src.download` puis `python -m src.cleaning`."
     )
-]
+    st.stop()
 
-# -----------------------------------------------------------------------------
-# INDICATEURS CLÉS (TB-01)
-# -----------------------------------------------------------------------------
-st.subheader("Indicateurs clés du département")
+df_france = load_irve()
+df_pop = load_population()
+df_14 = df_france[df_france["code_departement"] == "14"].copy()
+
+# Paramètres de filtrage (TB-02)
+st.sidebar.header("Périmètre d'analyse")
+
+categories_dispo = sorted(df_14["categorie_puissance"].dropna().unique().tolist())
+sel_categories = st.sidebar.multiselect(
+    "Catégorie de puissance",
+    options=categories_dispo,
+    default=categories_dispo,
+)
+
+annees_valides = df_14["annee_mise_en_service"].dropna().astype(int)
+annee_min = int(annees_valides.min()) if not annees_valides.empty else 2015
+annee_max = int(annees_valides.max()) if not annees_valides.empty else 2026
+sel_annees = st.sidebar.slider(
+    "Année de mise en service",
+    min_value=annee_min,
+    max_value=annee_max,
+    value=(annee_min, annee_max),
+)
+
+inclure_sans_date = st.sidebar.checkbox(
+    "Inclure les points de charge sans date renseignée",
+    value=True,
+)
+
+mask_cat = df_14["categorie_puissance"].isin(sel_categories)
+mask_annee = df_14["annee_mise_en_service"].between(sel_annees[0], sel_annees[1])
+if inclure_sans_date:
+    mask_annee = mask_annee | df_14["annee_mise_en_service"].isna()
+
+df_filtered = df_14[mask_cat & mask_annee].copy()
+
+# Export des données filtrées (TB-08)
+st.sidebar.divider()
+csv_bytes = df_filtered.to_csv(index=False).encode("utf-8")
+st.sidebar.download_button(
+    label="Exporter la sélection (CSV)",
+    data=csv_bytes,
+    file_name="irve_calvados_filtre.csv",
+    mime="text/csv",
+)
+
+# 1. Synthèse des indicateurs clés (TB-01)
+pop_14 = df_pop["population"].sum() if not df_pop.empty else None
 kpis = compute_kpis(df_filtered)
-tx_manquant_dates = float(df["date_mise_en_service"].isna().mean() * 100)
+
+nb_pdc = kpis.get("total_pdc", kpis.get("nb_pdc", len(df_filtered)))
+nb_stations = kpis.get(
+    "total_stations",
+    kpis.get(
+        "nb_stations",
+        df_filtered["id_station_itinerance"].nunique()
+        if "id_station_itinerance" in df_filtered.columns
+        else 0,
+    ),
+)
+part_rapide = kpis.get("part_rapide", kpis.get("part_rapide_pct", 0.0))
+densite_val = (nb_pdc / pop_14 * 10_000) if pop_14 and pop_14 > 0 else None
 
 c1, c2, c3, c4 = st.columns(4)
-c1.metric("Points de charge (PDC)", f"{kpis['total_pdc']:,}")
-c2.metric("Stations de recharge", f"{kpis['total_stations']:,}")
-c3.metric("Part charge rapide (≥ 50 kW)", f"{kpis['part_rapide']:.1f} %")
-c4.metric("Ratio / 10 000 hab.", f"{kpis['ratio_10k']:.1f}")
+c1.metric("Points de charge (PDC)", f"{nb_pdc:,}".replace(",", " "))
+c2.metric("Stations", f"{nb_stations:,}".replace(",", " "))
+c3.metric("Part des points de 50 kW ou plus", f"{part_rapide:.1f} %")
+densite_txt = f"{densite_val:.1f}" if densite_val is not None else "N/A"
+c4.metric("Densité (PDC / 10 000 hab.)", densite_txt)
 
 st.divider()
 
-# -----------------------------------------------------------------------------
-# GRAPHIQUES (TB-03, TB-04)
-# -----------------------------------------------------------------------------
-col_left, col_right = st.columns(2)
+# 2. Dynamique temporelle et benchmark national (TB-03, TB-04)
+col_g1, col_g2 = st.columns(2)
 
-with col_left:
-    st.markdown("#### Historique des mises en service annuelles")
-    df_temp = compute_temporal_evolution(df_filtered)
-    fig_time, ax_time = plt.subplots(figsize=(6, 4))
-    if not df_temp.empty:
-        sns.barplot(
-            data=df_temp,
-            x="annee",
-            y="nb_mises_en_service",
-            ax=ax_time,
-            color="#2b5c8f",
+with col_g1:
+    st.subheader("L'accélération des déploiements s'observe à partir de 2021")
+    evol = mises_en_service_par_an(df_filtered)
+    if not evol.empty:
+        if isinstance(evol, pd.Series):
+            evol_chart = evol.to_frame(name="Nombre de PDC")
+        else:
+            evol_chart = evol.set_index("annee")[["nb_pdc"]].rename(
+                columns={"nb_pdc": "Nombre de PDC"}
+            )
+        st.bar_chart(evol_chart, y_label="Nombre de PDC", x_label="Année")
+    st.caption(
+        "Note : l'année 2026 est incomplète et 1 111 points du SDEC y sont datés (ANO-08). "
+        "Source : data.gouv.fr (IRVE consolidé, périmètre Calvados filtré)."
+    )
+
+with col_g2:
+    st.subheader(
+        "Sauf en 2016 et 2023, le Calvados pèse moins dans les mises en service "
+        "que dans la population"
+    )
+    comp = comparer_departement_france(df_france, "14")
+    if isinstance(comp, pd.DataFrame) and not comp.empty:
+        part = comp.loc[2016:2025, ["part_departement_pct"]].rename(
+            columns={"part_departement_pct": "Part du Calvados (%)"}
         )
-        ax_time.set_ylim(bottom=0)
-        ax_time.set_xlabel("Année")
-        ax_time.set_ylabel("Nombre de points de charge")
-        plt.xticks(rotation=45)
-    st.pyplot(fig_time)
-
-with col_right:
-    st.markdown("#### Répartition par classe de puissance")
-    df_cat = compute_power_distribution(df_filtered)
-    fig_cat, ax_cat = plt.subplots(figsize=(6, 4))
-    if not df_cat.empty:
-        sns.barplot(
-            data=df_cat,
-            x="Proportion",
-            y="Catégorie",
-            ax=ax_cat,
-            palette="cividis",
+        st.bar_chart(
+            part,
+            y_label="Part des mises en service françaises (%)",
+            x_label="Année",
         )
-        ax_cat.set_xlim(left=0, right=100)
-        ax_cat.set_xlabel("Part du parc (%)")
-        ax_cat.set_ylabel("Classe de puissance")
-    st.pyplot(fig_cat)
+    st.caption(
+        "Repère : le Calvados pèse environ 1 % de la population française. "
+        "Source : data.gouv.fr (IRVE consolidé)."
+    )
 
-st.divider()
+# 3. Structure territoriale par puissance et concentration des opérateurs (EF-04)
+col_g3, col_g4 = st.columns(2)
 
-with st.expander("Limites méthodologiques et intégrité des données (TB-05)"):
+with col_g3:
+    st.subheader(
+        "Répartition des points de charge par puissance dans les 10 premières communes"
+    )
+    if "nom_commune" in df_filtered.columns and not df_filtered.empty:
+        top_communes = df_filtered["nom_commune"].value_counts().head(10).index
+        df_zone = df_filtered[df_filtered["nom_commune"].isin(top_communes)]
+        pivot_zone = (
+            df_zone.groupby(["nom_commune", "categorie_puissance"])["id_pdc_itinerance"]
+            .nunique()
+            .unstack(fill_value=0)
+        )
+        st.bar_chart(
+            pivot_zone,
+            horizontal=True,
+            x_label="Nombre de PDC",
+            y_label="Commune (Top 10)",
+        )
+    st.caption("Source : data.gouv.fr (IRVE consolidé, Top 10 communes du Calvados).")
+
+with col_g4:
+    st.subheader("Un nombre restreint d'opérateurs structure l'offre départementale")
+    ops = parts_operateurs(df_filtered, top_n=8)
+    if not ops.empty:
+        ops_chart = ops.set_index("nom_operateur")[["part_pct"]].rename(
+            columns={"part_pct": "Part des PDC (%)"}
+        )
+        st.bar_chart(
+            ops_chart,
+            horizontal=True,
+            x_label="Part de marché (% de PDC)",
+            y_label="Opérateur",
+        )
+    st.caption(
+        "Source : data.gouv.fr (IRVE consolidé, regroupement AUTRES au-delà du top 8)."
+    )
+
+# 4. Maillage géographique et taux d'équipement communal (TB-07)
+st.subheader("Distribution spatiale et taux d'équipement par commune")
+tab_carte, tab_communes = st.tabs(["Carte des stations", "Classement communal"])
+
+with tab_carte:
+    lat_col = next(
+        (c for c in ["latitude", "consolidated_latitude"] if c in df_filtered.columns),
+        None,
+    )
+    lon_col = next(
+        (
+            c
+            for c in ["longitude", "consolidated_longitude"]
+            if c in df_filtered.columns
+        ),
+        None,
+    )
+    if lat_col and lon_col:
+        df_map = (
+            df_filtered[[lat_col, lon_col]]
+            .apply(pd.to_numeric, errors="coerce")
+            .dropna()
+            .rename(columns={lat_col: "lat", lon_col: "lon"})
+        )
+        if not df_map.empty:
+            st.map(df_map)
+        else:
+            st.info("Aucune coordonnée géographique valide pour la sélection courante.")
+
+with tab_communes:
+    if not df_pop.empty and "code_insee_commune" in df_filtered.columns:
+        df_com_kpi = pdc_par_habitant(df_filtered, df_pop)
+        if "pdc_10000" in df_com_kpi.columns:
+            # Les zones blanches (0 point) en tête, comme dans le notebook (Q1).
+            df_com_kpi = df_com_kpi.sort_values("pdc_10000", ascending=True)
+        st.dataframe(df_com_kpi, width="stretch", hide_index=True)
+    else:
+        st.info(
+            "Référentiel démographique INSEE indisponible pour le calcul par habitant."
+        )
+
+# 5. Limites méthodologiques et qualité des données (TB-05)
+with st.expander("Limites méthodologiques et qualité des données"):
     st.markdown(
-        f"""
-    - **Dates de mise en service non déclarées** : {tx_manquant_dates:.1f} % des points de charge.
-    - **Données déclaratives** : Source data.gouv.fr consolidée.
-    - **Puissances nettoyées** : Correction des anomalies en Watts (ANO-01).
-    """
+        """
+        - **Complétude temporelle :** une fraction des points de charge consolidés ne comporte pas de date de mise en service valide ; ils sont intégrés aux effectifs globaux mais exclus des séries annuelles.
+        - **Normalisation des acteurs :** les libellés d'opérateurs sont harmonisés en majuscules, mais des variantes de raison sociale ou de délégation peuvent subsister.
+        - **Puissance nominale :** les analyses reposent sur la puissance nominale déclarée par l'aménageur et non sur la puissance délivrée en temps réel.
+        """
     )

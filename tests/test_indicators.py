@@ -135,3 +135,19 @@ def test_repartition_classes_puissance():
     res = indicators.repartition_classes_puissance(df)
     assert res["points_de_charge"].tolist() == [2, 1, 2]
     assert res["part_%"].tolist() == [40.0, 20.0, 40.0]
+
+
+def test_parts_operateurs():
+    df_test = pd.DataFrame(
+        {
+            "nom_operateur": ["Izivia", "IZIVIA ", " izivia", "OpB", None],
+            "id_pdc_itinerance": ["PDC1", "PDC2", "PDC3", "PDC4", "PDC5"],
+        }
+    )
+    res = indicators.parts_operateurs(df_test, top_n=2)
+    assert list(res.columns) == ["nom_operateur", "nb_pdc", "part_pct"]
+    assert res.iloc[0]["nom_operateur"] == "IZIVIA"
+    assert res.iloc[0]["nb_pdc"] == 3
+    assert res.iloc[0]["part_pct"] == 60.0
+    assert res.iloc[-1]["nom_operateur"] == "AUTRES"
+    assert res["part_pct"].sum() == 100.0
