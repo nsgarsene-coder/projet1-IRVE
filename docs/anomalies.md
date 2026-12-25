@@ -25,13 +25,13 @@ Les chiffres sont calculés sur le fichier IRVE figé du 03/12/2026, après supp
 - **Ampleur :** 69 329 lignes vides sur 154 545 (44,9 %) ; 32 lignes antérieures à 2000 ; 1 ligne dans le futur (`2028-08-27`). La colonne `date_maj` n'a aucune valeur vide ou invalide.
 - **Cause probable :** champ facultatif dans le schéma de déclaration. Les années anciennes ressemblent à une valeur par défaut. La date future peut être une mise en service annoncée (hypothèse non vérifiée).
 - **Traitement :** conserver les lignes dans `data/processed/` avec la date mise à vide (`NaT`) pour les 33 dates invalides. Ne pas imputer de date. Exclure ces lignes uniquement des calculs de la question Q3.
-- **Impact :** au niveau national, la question Q3 repose sur 85 183 lignes sur 154 545 (environ 55 %) ; cette limite est écrite dans le README. Pour le Calvados, 95,7 % des dates étaient lisibles sur le fichier du 09/11, donc l'impact y est faible. Les autres questions ne sont pas touchées.
+- **Impact :** au niveau national, la question Q3 repose sur 85 183 lignes sur 154 545 (environ 55 %) ; cette limite est écrite dans le README. Pour le Calvados, 94,3 % des dates sont lisibles (1 742 sur 1 848), donc l'impact y est faible. Les autres questions ne sont pas touchées.
 
 ## ANO-02 : même point de charge déclaré plusieurs fois
 
 - **Colonnes :** `id_pdc_itinerance`
 - **Description :** un même identifiant de point de charge apparaît sur plusieurs lignes, qui ne sont pas identiques sur toutes les colonnes.
-- **Ampleur :** 154 545 identifiants distincts sur 168 235 lignes, soit 13 690 lignes en trop (8,1 %). Sur le fichier du 09/11, aucune ligne n'était identique à 100 %.
+- **Ampleur :** 154 545 identifiants distincts sur 168 235 lignes, soit 13 690 lignes en trop (8,1 %). Aucune ligne identique à 100 %.
 - **Cause probable :** le fichier consolidé réunit plusieurs jeux de données de data.gouv. Pour les identifiants concernés, la ressource, le jeu de données et l'organisation source diffèrent : le même point est déclaré par deux sources (observé sur les colonnes `datagouv_*`).
 - **Traitement :** garder une seule ligne par `id_pdc_itinerance`, celle dont `date_maj` est la plus récente. Les lignes sans `date_maj` passent en dernier.
 - **Impact :** sans ce traitement, tous les comptages de points de charge (Q1, Q2, Q4) seraient surévalués d'environ 8 %.
@@ -40,7 +40,7 @@ Les chiffres sont calculés sur le fichier IRVE figé du 03/12/2026, après supp
 
 - **Colonnes :** `num_pdl`, `restriction_gabarit`
 - **Description :** des valeurs qui signifient « inconnu » sont écrites comme de vraies valeurs : `inconnu`, `xx`, « Restriction de gabarit non précisée », `0`, `0000000000000`, valeurs blanches. Une partie de `num_pdl` est en notation scientifique (`E+13`), ce qui a détruit l'identifiant.
-- **Ampleur :** `restriction_gabarit` : 81 522 lignes (52,8 %) de valeurs bidon, en plus des valeurs vides. `num_pdl` : 7 543 lignes (4,9 %) de valeurs bidon, en plus des valeurs vides.
+- **Ampleur :** `restriction_gabarit` : 81 478 lignes (52,7 %) vidées, en plus des valeurs déjà vides. `num_pdl` : 14 955 lignes (9,7 %) vidées, dont 7 543 valeurs bidon et 7 412 en notation scientifique (`E+13`), en plus des valeurs déjà vides.
 - **Cause probable :** saisie libre sans contrôle côté déclarant, et passage par un tableur pour `num_pdl` (hypothèse non vérifiée).
 - **Traitement :** remplacer ces valeurs par une valeur vide (`NaN`) dans `data/processed/`. Garder « Aucune Restriction » comme vraie valeur.
 - **Impact :** les taux de manquants réels sont plus élevés que ceux du profil. Si Q5 utilise `restriction_gabarit`, elle doit le dire. Pas d'impact sur Q1 à Q4.
@@ -67,10 +67,10 @@ Les chiffres sont calculés sur le fichier IRVE figé du 03/12/2026, après supp
 
 - **Colonnes :** `code_insee_commune`
 - **Description :** pour certaines lignes, la colonne du code INSEE contient un code postal (par exemple 33000, 67000, 86000, 77700), qui ne correspond à aucune commune du fichier INSEE.
-- **Ampleur :** 7 290 lignes sur 154 545 (4,7 %), 738 codes différents. Dans le Calvados, sur le fichier du 09/11 : 41 lignes sur 1 953 (2,1 %).
+- **Ampleur :** 7 290 lignes sur 154 545 (4,7 %), 738 codes différents. Dans le Calvados : 41 lignes sur 1 848 (2,2 %).
 - **Cause probable :** confusion entre code postal et code INSEE à la saisie. Pour 92,1 % des lignes concernées, la valeur de `code_insee_commune` est identique à `consolidated_code_postal`.
 - **Traitement :** conserver les lignes, sans population (la jointure les laisse vides). Pas de correction automatique : un code postal couvre souvent plusieurs communes. Retrouver la commune via les coordonnées est une piste à décider avec le groupe.
-- **Impact :** ces points de charge sont exclus des calculs par commune (Q1). Au niveau du Calvados, l'effet est faible (2,1 % sur le fichier du 09/11). Rare, mais possible : un code postal qui coïnciderait avec le vrai code INSEE d'une autre commune serait rattaché à tort.
+- **Impact :** ces points de charge sont exclus des calculs par commune (Q1). Au niveau du Calvados, l'effet est faible (2,2 %). Rare, mais possible : un code postal qui coïnciderait avec le vrai code INSEE d'une autre commune serait rattaché à tort.
 
 ## ANO-07 : puissance nominale à 0 kW
 
