@@ -122,3 +122,29 @@ Les chiffres sont calculés sur le fichier IRVE figé du 03/12/2026, après supp
 - **Cause probable :** coordonnées saisies point par point avec des écarts, ou points de charge rattachés à une mauvaise station (hypothèse non vérifiée).
 - **Traitement :** conservé. L'unité de comptage reste le point de charge (`id_pdc_itinerance`) ; ne jamais écrire « station » pour désigner un point de charge.
 - **Impact :** un indicateur compté en stations est environ trois fois plus petit que le même compté en points de charge, donc l'unité doit toujours être écrite. Les positions multiples ne gênent que les cartes.
+## ANO-13 : rupture de série : mises en service déclarées en lot, pics et mois vides
+
+- **Colonnes :** `date_mise_en_service`
+- **Description :** les mises en service par mois ne suivent pas une courbe régulière : 139 mois sans aucune mise en service sur 291 (d'octobre 2002 à décembre 2026) et des pics isolés : juin 2026 (4 673 points), mars 2023 (2 831), juin 2023 (1 945), juin 2024 (1 914), juillet 2023 (1 907).
+- **Ampleur :** juin 2026 seul représente 5,5 % des 85 183 points datés (cf. ANO-01). Par année : 2021 : 8 997 ; 2022 : 12 221 ; 2023 : 18 204 ; 2024 : 15 368 ; 2025 : 10 966 ; 2026 : 12 403 (année incomplète, déjà au-dessus de 2025). Fichier figé du 03/12/2026, après nettoyage.
+- **Cause probable :** changement de périmètre : un opérateur ou un syndicat déclare d'un coup tout un réseau avec une date unique (voir ANO-08 pour le SDEC), ce qui rend deux périodes non comparables. Pour juin 2026, aucune cause n'est établie (hypothèse non vérifiée). Les mois vides se concentrent sans doute sur les premières années, quand le parc était petit (hypothèse non vérifiée).
+- **Traitement :** signalé, dates conservées, aucun lissage. 2026 est présentée à part dans Q3 (année incomplète).
+- **Impact :** Q3 : la courbe par année mélange le rythme d'installation et les dates de déclaration. Une hausse ou une baisse d'une année à l'autre ne doit pas être lue comme un rythme de déploiement sans le préciser.
+
+## ANO-14 : mises à jour concentrées sur quelques jours
+
+- **Colonnes :** `date_maj`
+- **Description :** la date de mise à jour est groupée sur très peu de jours : 02/12/2026 (19 767 lignes), 22/11 (15 374), 13/11 (13 986), 30/11 (10 283) et 12/11 (8 839).
+- **Ampleur :** ces 5 jours couvrent 68 249 lignes sur 154 545 (44,2 %).
+- **Cause probable :** mises à jour en lot par les producteurs de données (hypothèse non vérifiée).
+- **Traitement :** conservé. `date_maj` sert uniquement à choisir la ligne la plus récente parmi les doublons (ANO-02).
+- **Impact :** `date_maj` ne mesure pas l'ancienneté d'une borne et ne doit jamais servir à la dater. Q3 repose sur `date_mise_en_service`.
+
+## ANO-15 : couverture géographique inégale
+
+- **Colonnes :** `code_insee_commune`, `population`
+- **Description :** seuls les points avec un code INSEE valide et une population peuvent être rattachés à une commune. La couverture par département est très inégale.
+- **Ampleur :** 76 508 lignes sur 154 545 (49,5 %) sans code ou sans population (ANO-05 : 69 218 et ANO-06 : 7 290). Sur les autres lignes : 7 193 communes ou arrondissements avec au moins un point et 99 départements représentés (la France en compte 101). Les moins couverts : La Réunion (974) : 1 point ; Martinique (972) : 6 ; Haute-Loire (43) : 65 ; Lot (46) : 70 ; Meuse (55) : 86. Période couverte : d'octobre 2002 à décembre 2026, mais seulement 261 mises en service datées en 2015, contre 18 204 en 2023. Contrôle des zéros initiaux : les 85 327 codes INSEE renseignés ont tous 5 caractères, aucun zéro initial n'a été perdu. `consolidated_code_postal` est vide sur 82 997 lignes (53,7 %).
+- **Cause probable :** codes INSEE absents ou invalides (ANO-05, ANO-06), et points d'outre-mer sans code commune exploitable (hypothèse non vérifiée).
+- **Traitement :** signalé. Rien n'est exclu des totaux. Chaque résultat par commune ou par département doit indiquer la part de lignes non rattachées.
+- **Impact :** Q1 par commune et toute comparaison entre départements sous-estiment les territoires dont les codes manquent. L'outre-mer ne peut pas être comparé. L'effet sur le Calvados est faible (ANO-06).
