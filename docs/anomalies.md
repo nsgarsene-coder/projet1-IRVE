@@ -104,3 +104,21 @@ Les chiffres sont calculés sur le fichier IRVE figé du 03/12/2026, après supp
 - **Cause probable :** coordonnées mal saisies par l'aménageur (Rezé) ; adresse mal découpée (« 80 » collé au code postal « 14400 ») puis géolocalisée à tort lors de la consolidation (Guéron).
 - **Traitement :** conservé, pas de correction dans le fichier. Ces points sont comptés partout (ils ont un code commune), mais exclus de la carte de Q2 (notebook, section 5.2), qui ne garde que les latitudes 48,7 à 49,5 et les longitudes -1,25 à 0,5.
 - **Impact :** aucun sur les chiffres (Q1 à Q5 lisent le code commune, pas les coordonnées). Sans le filtre, la carte de Q2 s'étirerait jusqu'à la Vienne et le Calvados y serait illisible.
+
+## ANO-11 : coordonnées nulles ou hors de la France métropolitaine
+
+- **Colonnes :** `consolidated_latitude`, `consolidated_longitude`
+- **Description :** aucune coordonnée n'est vide, mais certaines valent 0 (latitude ou longitude), et d'autres sont situées hors de la France métropolitaine (latitude hors de 41 à 52 ou longitude hors de -5,5 à 10). Aucune latitude et longitude inversées.
+- **Ampleur :** 6 lignes avec une latitude ou une longitude à 0 ; 753 lignes sur 154 545 (0,5 %) hors métropole ; 153 792 lignes en métropole (fichier figé du 03/12/2026, après nettoyage).
+- **Cause probable :** points d'outre-mer, dont les positions sont légitimes mais non distinguées ici des erreurs de saisie (hypothèse non vérifiée), et valeur 0 mise par défaut.
+- **Traitement :** conservé, pas de correction. Ces points restent comptés partout. Ils sont exclus des cartes centrées sur un département.
+- **Impact :** aucun sur Q1 à Q5, qui lisent le code commune et non les coordonnées. Une carte de la France entière doit tenir compte des points d'outre-mer.
+
+## ANO-12 : stations dont les points de charge ont des positions différentes
+
+- **Colonnes :** `id_station_itinerance`, `consolidated_latitude`, `consolidated_longitude`
+- **Description :** une station regroupe plusieurs points de charge, mais pour certaines stations les points n'ont pas tous la même position.
+- **Ampleur :** 51 693 stations pour 154 545 points de charge, soit 3,0 points par station en moyenne (médiane 2, maximum 505). 541 stations (1,0 %) ont plusieurs positions différentes.
+- **Cause probable :** coordonnées saisies point par point avec des écarts, ou points de charge rattachés à une mauvaise station (hypothèse non vérifiée).
+- **Traitement :** conservé. L'unité de comptage reste le point de charge (`id_pdc_itinerance`) ; ne jamais écrire « station » pour désigner un point de charge.
+- **Impact :** un indicateur compté en stations est environ trois fois plus petit que le même compté en points de charge, donc l'unité doit toujours être écrite. Les positions multiples ne gênent que les cartes.
