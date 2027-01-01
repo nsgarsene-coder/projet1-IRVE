@@ -10,7 +10,7 @@
 
 ## Questions analytiques
 
-Version proposée, en attente de validation par le commanditaire. Détail et historique dans
+L’équipe a retenu cinq questions pour le Calvados. Le détail et l’historique figurent dans
 [`docs/questions.md`](docs/questions.md).
 
 1. Quelles communes n'ont aucune borne, ou trop peu pour 10 000 habitants (zones blanches) ?
@@ -88,9 +88,7 @@ Avec l'environnement `.venv` activé, depuis la racine du dépôt, dans cet ordr
 
 Les étapes 1 et 2 ne sont à faire qu'une fois. Il faut les relancer si `data/` a été supprimé.
 
-> ⚠️ **État au 03/12/2026** : le tableau de bord lit `data/processed/irve_calvados.parquet`,
-> que le nettoyage ne produit pas encore. En attendant, il affiche des **données de
-> démonstration générées au hasard**, pas les vraies bornes. Ses chiffres ne doivent pas être cités.
+Le tableau de bord lit directement le fichier `data/processed/irve_nettoye.parquet` produit à l’étape 2.
 
 **En cas de problème**
 
@@ -178,7 +176,7 @@ Le détail de chaque anomalie est dans [`docs/anomalies.md`](docs/anomalies.md).
 
 ## Extensions de périmètre
 
-*(Toute source ou question ajoutée, avec la date de validation par le commanditaire.)*
+Aucune
 
 ## Équipe
 
