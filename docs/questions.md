@@ -1,6 +1,6 @@
 # Questions analytiques (EF-01)
 
-Questions proposées au commanditaire (SDEC Énergie, Calvados). Les colonnes ont été vérifiées
+L’équipe a retenu ces cinq questions pour le SDEC Énergie (Calvados). Les colonnes ont été vérifiées
 sur les fichiers téléchargés le 2026-11-03 : IRVE consolidé (schéma v2.3.1, 1 895 lignes pour
 le Calvados) et populations de référence INSEE 2023 (526 communes du Calvados).
 
@@ -30,12 +30,13 @@ L'unité d'analyse est le point de charge (`id_pdc_itinerance`), pas la station 
 | `paiement_cb` | Booléens écrits de 5 façons (`False`, `false`, `FALSE`, `TRUE`, `true`) et 2,3 % de manquants | Q5 |
 | `horaires` | « 24/7 » parfois précédé d'un espace ; « Mo-Su 00:00-23:57 » est aussi un accès 24 h/24 | Q5 |
 
-Pour Q2, les seuils de puissance restent à fixer et à noter dans `docs/decisions.md`
-(proposition : lente ≤ 22 kW, rapide entre 22 et 150 kW exclus, ultra-rapide ≥ 150 kW).
+Pour Q2, l’équipe a [fixé les seuils le 3 décembre 2026](decisions.md).
+La recharge est lente jusqu’à 22 kW inclus, rapide au-delà de 22 kW et en dessous de 150 kW,
+puis ultra-rapide à partir de 150 kW.
 
 ## Historique
 
-| Date | Version | Validé par |
+| Date | Version | Travail de l’équipe |
 | --- | --- | --- |
-| 2026-10-29 | v1, proposée par l'équipe | *(en attente du commanditaire)* |
-| 2026-11-03 | v2, colonnes vérifiées sur les fichiers téléchargés, département Calvados | *(en attente du commanditaire)* |
+| 2026-10-29 | v1 | Proposition initiale des cinq questions |
+| 2026-11-03 | v2 | Choix du Calvados et vérification des colonnes sur les fichiers téléchargés |
