@@ -21,10 +21,10 @@ Les chiffres sont calculés sur le fichier IRVE figé du 03/12/2026, après supp
 ## ANO-01 : date de mise en service absente ou invalide
 
 - **Colonnes :** `date_mise_en_service`
-- **Description :** la date est vide, ou fixée à une valeur antérieure à 2000 (dont `1900-01-01`), ou postérieure à la date du jour.
-- **Ampleur :** 69 329 lignes vides sur 154 545 (44,9 %) ; 32 lignes antérieures à 2000 ; 1 ligne dans le futur (`2028-08-27`). La colonne `date_maj` n'a aucune valeur vide ou invalide.
-- **Cause probable :** champ facultatif dans le schéma de déclaration. Les années anciennes ressemblent à une valeur par défaut. La date future peut être une mise en service annoncée (hypothèse non vérifiée).
-- **Traitement :** conserver les lignes dans `data/processed/` avec la date mise à vide (`NaT`) pour les 33 dates invalides. Ne pas imputer de date. Exclure ces lignes uniquement des calculs de la question Q3.
+- **Description :** la date est vide, ou fixée à une valeur antérieure à 2000 (dont `1900-01-01`), ou postérieure à la date du fichier figé (03/12/2026), ce qui est impossible dans un fichier extrait ce jour-là.
+- **Ampleur :** 69 329 lignes vides sur 154 545 (44,9 %) ; 32 lignes antérieures à 2000 ; 17 lignes postérieures au 03/12/2026 (dont `2028-08-27`). La colonne `date_maj` n'a aucune valeur vide ou invalide.
+- **Cause probable :** champ facultatif dans le schéma de déclaration. Les années anciennes ressemblent à une valeur par défaut. Les dates postérieures au fichier peuvent être des mises en service annoncées (hypothèse non vérifiée).
+- **Traitement :** conserver les lignes dans `data/processed/` avec la date mise à vide (`NaT`) pour les 49 dates invalides (32 + 17). Ne pas imputer de date. Exclure ces lignes uniquement des calculs de la question Q3.
 - **Impact :** au niveau national, la question Q3 repose sur 85 183 lignes sur 154 545 (environ 55 %) ; cette limite est écrite dans le README. Pour le Calvados, 94,3 % des dates sont lisibles (1 742 sur 1 848), donc l'impact y est faible. Les autres questions ne sont pas touchées.
 
 ## ANO-02 : même point de charge déclaré plusieurs fois
@@ -126,7 +126,7 @@ Les chiffres sont calculés sur le fichier IRVE figé du 03/12/2026, après supp
 
 - **Colonnes :** `date_mise_en_service`
 - **Description :** les mises en service par mois ne suivent pas une courbe régulière : 139 mois sans aucune mise en service sur 291 (d'octobre 2002 à décembre 2026) et des pics isolés : juin 2026 (4 673 points), mars 2023 (2 831), juin 2023 (1 945), juin 2024 (1 914), juillet 2023 (1 907).
-- **Ampleur :** juin 2026 seul représente 5,5 % des 85 183 points datés (cf. ANO-01). Par année : 2021 : 8 997 ; 2022 : 12 221 ; 2023 : 18 204 ; 2024 : 15 368 ; 2025 : 10 966 ; 2026 : 12 403 (année incomplète, déjà au-dessus de 2025). Fichier figé du 03/12/2026, après nettoyage.
+- **Ampleur :** juin 2026 seul représente 5,5 % des 85 167 points datés (cf. ANO-01). Par année : 2021 : 8 997 ; 2022 : 12 221 ; 2023 : 18 204 ; 2024 : 15 368 ; 2025 : 10 966 ; 2026 : 12 387 (année incomplète, déjà au-dessus de 2025). Fichier figé du 03/12/2026, après nettoyage.
 - **Cause probable :** changement de périmètre : un opérateur ou un syndicat déclare d'un coup tout un réseau avec une date unique (voir ANO-08 pour le SDEC), ce qui rend deux périodes non comparables. Pour juin 2026, aucune cause n'est établie (hypothèse non vérifiée). Les mois vides se concentrent sans doute sur les premières années, quand le parc était petit (hypothèse non vérifiée).
 - **Traitement :** signalé, dates conservées, aucun lissage. 2026 est présentée à part dans Q3 (année incomplète).
 - **Impact :** Q3 : la courbe par année mélange le rythme d'installation et les dates de déclaration. Une hausse ou une baisse d'une année à l'autre ne doit pas être lue comme un rythme de déploiement sans le préciser.

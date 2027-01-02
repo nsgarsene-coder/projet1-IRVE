@@ -52,6 +52,15 @@ def test_corriger_dates():
     assert res["date_mise_en_service"].notna().sum() == 1
 
 
+def test_corriger_dates_compare_a_la_date_du_fichier():
+    df = pd.DataFrame(
+        {"date_mise_en_service": ["2026-12-03", "2026-12-04", "2027-06-01"]}
+    )
+    res = corriger_dates(df)
+    assert res["date_mise_en_service"].notna().sum() == 1
+    assert res["date_mise_en_service"].iloc[0] == pd.Timestamp("2026-12-03")
+
+
 def test_joindre_population_et_controle():
     df = pd.DataFrame({"code_insee_commune": ["14118", "99999", None]})
     pop = pd.DataFrame({"code_insee_commune": ["14118"], "population": [100]})
