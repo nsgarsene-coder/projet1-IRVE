@@ -23,7 +23,7 @@
 | S50 (07/12) | Puissances à 0 kW traitées, tableau de bord complet, Q2 et Q4 dans le notebook, résultats dans le README, synthèse. Présentation des tableaux de bord. |
 | S51 | Aucune fusion. |
 | S52 – S53 (24/12 – 29/12) | Journal des anomalies finalisé : chiffres mis à jour sur le fichier du 03/12, ANO-11 à ANO-15. Q2 passe dans `src/`. Décisions médiane contre moyenne et seuil des puissances aberrantes. |
-| J4 | Tags v0.2 et v0.3 posés a posteriori, puis tag v1.0 (à confirmer). |
+| J4 (02/01) | README finalisé. Tags v0.2 et v0.3 posés a posteriori, puis tag v1.0. |
 
 ## Points de friction
 
