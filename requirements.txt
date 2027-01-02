@@ -1,7 +1,7 @@
 # Dépendances du projet, versions figées (ET-01). Python 3.11 ou plus.
 pandas==3.1.0
 numpy==2.4.6
-pyarrow==26.0.0
+pyarrow==26.0.1
 matplotlib==3.11.2
 seaborn==0.13.2
 streamlit==1.66.1
