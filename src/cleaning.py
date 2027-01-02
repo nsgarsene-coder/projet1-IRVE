@@ -3,6 +3,7 @@ from pathlib import Path
 import pandas as pd
 
 RACINE = Path(__file__).resolve().parent.parent
+DATE_FICHIER = pd.Timestamp("2026-12-03")
 VALEURS_BIDON = {
     "",
     "inconnu",
@@ -48,10 +49,10 @@ def normaliser_booleens(df, colonnes=COLONNES_BOOLEENNES):
     return df
 
 
-def corriger_dates(df, colonne="date_mise_en_service"):
+def corriger_dates(df, colonne="date_mise_en_service", date_reference=DATE_FICHIER):
     df = df.copy()
     dates = pd.to_datetime(df[colonne], errors="coerce")
-    invalide = (dates < "2000-01-01") | (dates > pd.Timestamp.today())
+    invalide = (dates < "2000-01-01") | (dates > date_reference)
     df[colonne] = dates.mask(invalide)
     return df
 
